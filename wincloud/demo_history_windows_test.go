@@ -155,3 +155,34 @@ func TestDemoHistoryRefusesLinkedSource(t *testing.T) {
 		t.Fatal("hard link accepted")
 	}
 }
+
+func TestDemoHistoryAtCapacity(t *testing.T) {
+	file, h := historyFixture(t)
+	// Manually drive checkpoints after shutdown to avoid timing assumptions.
+	if err := h.stop(); err != nil {
+		t.Fatal(err)
+	}
+	for n := 1; n < sampleMaxVersions; n++ {
+		writeDemoEdit(t, file, []byte{byte(n)})
+		if err := h.watcher.Checkpoint(sampleDocument); err != nil {
+			t.Fatal(n, err)
+		}
+	}
+	if err := h.watcher.Checkpoint(sampleDocument); err != nil {
+		t.Fatal("unchanged checkpoint at capacity", err)
+	}
+	newer := []byte("over the limit")
+	writeDemoEdit(t, file, newer)
+	if err := h.watcher.Checkpoint(sampleDocument); !errors.Is(err, journal.ErrFull) {
+		t.Fatal("expected limit", err)
+	}
+	if data, err := os.ReadFile(file); err != nil || !bytes.Equal(data, newer) {
+		t.Fatal("working file changed", err)
+	}
+	if entries, err := os.ReadDir(h.folder); err != nil || len(entries) != sampleMaxVersions {
+		t.Fatal("lost history", err)
+	}
+	if jobs, err := h.queue.Pending(); err != nil || len(jobs) != sampleMaxVersions {
+		t.Fatal("queue limit", err)
+	}
+}

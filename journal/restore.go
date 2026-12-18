@@ -14,18 +14,26 @@ import (
 func (q *Journal) RestoreCopy(job Job, dst string) error {
 	q.worker.Lock()
 	defer q.worker.Unlock()
-	q.mu.Lock()
-	jobs, err := q.pending()
-	q.mu.Unlock()
+	// Only the requested record is needed. The worker lock prevents
+	// acknowledgement during recovery. Unrelated damage must not block rescue.
+	if _, err := sequence(job.ID); err != nil {
+		return err
+	}
+	st, err := os.Lstat(q.manifest(job.ID))
 	if err != nil {
 		return err
 	}
-	for _, j := range jobs {
-		if j == job && j.ID != "" {
-			return q.copyPending(j, dst)
-		}
+	if !st.Mode().IsRegular() {
+		return errors.New("invalid snapshot manifest")
 	}
-	return errors.New("requested version is no longer pending")
+	j, err := q.readJob(job.ID)
+	if err != nil {
+		return err
+	}
+	if j != job {
+		return errors.New("requested version is no longer pending")
+	}
+	return q.copyPending(j, dst)
 }
 
 func (q *Journal) copyPending(j Job, dst string) error {

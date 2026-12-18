@@ -15,6 +15,7 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"hnd/clouddrive/journal"
 )
 
 func demoNotice(text string, flags uintptr) uintptr {
@@ -31,10 +32,20 @@ func demoNotice(text string, flags uintptr) uintptr {
 // Show only the finished sample. The data directory survives closing the UI.
 // Do not map a user-supplied folder, adopt a previous alias or displace X:.
 func RunLocalDemo(interactive bool) (err error) {
+	var sessionDir string
 	if interactive {
 		defer func() {
 			if err != nil {
-				demoNotice("Không thể hoàn tất phiên thử. Kiểm tra ổ X:, dung lượng và giới hạn lưu phiên bản. Một số thay đổi có thể chưa được lưu. Dữ liệu mẫu được giữ trong %LOCALAPPDATA%\\HNDCloudDrive-Samples.", 0x30)
+				message := "Không thể hoàn tất phiên thử. Kiểm tra ổ X: và dung lượng trống. Một số thay đổi có thể chưa được lưu."
+				if errors.Is(err, journal.ErrFull) {
+					message = "Lịch sử đã đủ 64 phiên bản. Thay đổi mới nhất chưa được lưu vào History. Hãy sao chép tệp mẫu sang nơi khác trước khi mở phiên mới."
+				} else if errors.Is(err, errDemoTooLarge) {
+					message = "Tệp mẫu vượt quá 1 MiB. Phiên bản này chưa được lưu vào History."
+				}
+				if sessionDir != "" {
+					message += "\n\nThư mục chứa tệp mẫu của phiên này\n" + sessionDir
+				}
+				demoNotice(message, 0x30)
 			}
 		}()
 	}
@@ -50,6 +61,7 @@ func RunLocalDemo(interactive bool) (err error) {
 	if root == "" || !filepath.IsAbs(root) || len(filepath.VolumeName(root)) != 2 || privateDir(root) != nil {
 		return errors.New("invalid sample folder")
 	}
+	sessionDir = root
 	system, e := windows.GetSystemDirectory()
 	if e != nil {
 		return e
@@ -95,17 +107,21 @@ func RunLocalDemo(interactive bool) (err error) {
 		if e != nil {
 			return e
 		}
-		defer func() { err = errors.Join(err, history.stop()) }()
+		// Leave the watcher running only while the dialog is open.
 		dir, e := windows.GetWindowsDirectory()
 		if e != nil {
-			return e
+			return errors.Join(e, history.stop())
 		}
 		open := exec.Command(filepath.Join(dir, "explorer.exe"), "X:\\")
 		if e = open.Start(); e != nil {
-			return e
+			return errors.Join(e, history.stop())
 		}
 		_ = open.Process.Release()
 		choice := demoNotice("Hãy sửa và lưu X:\\HND-test.txt. Ứng dụng chỉ theo dõi tệp mẫu này khi cửa sổ đang mở.\n\nBản lưu mới xuất hiện trong thư mục History sau khi tệp đóng. Kiểm tra bản lưu trước khi thử xóa. Tối đa 1 MiB mỗi tệp và 64 phiên bản, kể cả bản đầu.\n\nKhông kết nối Google. Không dùng dữ liệu thật. Nhấn OK để mở lịch sử và đóng ổ X:. Nhấn Cancel để chỉ đóng ổ.\n\nLịch sử lưu tại\n"+history.folder, 0x41)
+		// Finish the final checkpoint before Explorer lists History.
+		if e = history.stop(); e != nil {
+			return e
+		}
 		if choice == 1 {
 			if e = privateDir(history.folder); e != nil {
 				return e

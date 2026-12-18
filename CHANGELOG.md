@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased · 0.1.0-dev.58
+## Unreleased · 0.1.0-dev.59
+
+- Preserve pending save order across clock rollback and restart. Restore one verified version without parsing unrelated manifests, even when another record is damaged. A corrupt queue still blocks uploads.
+- Check for duplicate saves before enforcing the demo limit. Complete the final checkpoint before opening History. Show the working folder if a save exceeds the size or count limit.
+- Add five regression tests and a reproducible 64-version restore benchmark. Keep the Windows 10 sync block in place.
+
+## 0.1.0-dev.58
 
 - Save verified versions of the tracked demo document outside X: while its dialog is open. OK opens History and closes the drive.
 - Capture a final save during normal shutdown and reject hard-linked inputs. Limit the local trial to 64 versions including the initial one, up to 1 MiB each.

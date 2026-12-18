@@ -4,7 +4,7 @@
 
 HND CloudDrive is an experimental Google Drive client for Windows 11 x64, written in Go. It uses the Windows Cloud Files API to show files in Explorer. The goal is to let people keep working on cached documents during network outages and make pending changes recoverable.
 
-> **Developer preview 0.1.0-dev.58.** Use generated data in a disposable Windows profile. Four deletion safeguards failed on a Windows 10 test machine. Setup and sync now refuse that platform. Windows 11 acceptance is still pending. Keep independent backups and do not connect an everyday Drive account.
+> **Developer preview 0.1.0-dev.59.** Use generated data in a disposable Windows profile. Four deletion safeguards failed on a Windows 10 test machine. Setup and sync now refuse that platform. Windows 11 acceptance is still pending. Keep independent backups and do not connect an everyday Drive account.
 
 ## What is implemented
 
@@ -48,6 +48,8 @@ Run these commands separately in PowerShell after building. The demo is also ava
 1. Start the interactive demo. Change a few letters in `HND-test.txt` without changing the file length. Save and close the editor.
 2. Press OK. Open the new text copy in History and compare it with your edit. The history folder sits beside the mapped folder and survives unmounting.
 3. To test removal, use **only generated data**. Wait for a matching history copy before deleting the sample. Earlier copies are never replaced. Up to 64 versions including the starting copy, 1 MiB per version, are supported in each demo session.
+
+The dialog waits for the final save before showing History. At the 64-version limit you can still close an unchanged file. If a new edit cannot be captured, use the working folder shown in the warning to copy it elsewhere. See [recovery measurements](docs/validation.md#offline-recovery).
 
 An edit deleted before capture may still be lost. This demo exercises local recovery. It does not enable Google sync or fix the Windows 10 deletion bug.
 

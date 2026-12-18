@@ -18,6 +18,8 @@ const sampleDocument = "HND-test.txt"
 const sampleMaxSize = 1 << 20
 const sampleMaxVersions = 64
 
+var errDemoTooLarge = errors.New("sample exceeds 1 MiB")
+
 // Watch only the generated document while the local demo is open.
 // History lives beside the mapped folder so deleting the sample cannot
 // delete previously captured copies. There is no Google client here.
@@ -69,16 +71,9 @@ func startDemoHistory(root string) (*demoHistory, error) {
 			return journal.Job{}, false, e
 		}
 		if n > sampleMaxSize {
-			return journal.Job{}, false, errors.New("sample exceeds 1 MiB")
+			return journal.Job{}, false, errDemoTooLarge
 		}
-		jobs, e := q.Pending()
-		if e != nil {
-			return journal.Job{}, false, e
-		}
-		if len(jobs) >= sampleMaxVersions {
-			return journal.Job{}, false, errors.New("demo snapshot limit reached")
-		}
-		return q.StageChanged(name, track.BaseVersion, track.BaselineSHA256, src)
+		return q.StageChangedLimited(name, track.BaseVersion, track.BaselineSHA256, src, sampleMaxVersions)
 	}
 	m.OnStage = func(j journal.Job) {
 		if e := h.export(j); e != nil {

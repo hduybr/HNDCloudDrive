@@ -10,10 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -81,7 +82,22 @@ func writeNew(dst string, src io.Reader) (int64, error) {
 func (q *Journal) Stage(relative, base string, src io.Reader) (Job, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	return q.stageLocked(relative, base, src, "")
+	// Read names only. StageChanged already has the full ordered list.
+	entries, err := os.ReadDir(q.dir)
+	if err != nil {
+		return Job{}, err
+	}
+	var last string
+	for i := len(entries) - 1; i >= 0; i-- {
+		if id, ok := strings.CutSuffix(entries[i].Name(), ".json"); ok {
+			if _, err := sequence(id); err != nil {
+				return Job{}, err
+			}
+			last = id
+			break
+		}
+	}
+	return q.stageLocked(relative, base, src, "", last)
 }
 
 // StageChanged skips unchanged content and duplicate notifications. The caller
@@ -89,6 +105,21 @@ func (q *Journal) Stage(relative, base string, src io.Reader) (Job, error) {
 // check rejects unstable snapshots. The baseline must come from the last
 // confirmed remote version; this offline preview never flushes real jobs.
 func (q *Journal) StageChanged(relative, base, baseline string, src io.ReadSeeker) (Job, bool, error) {
+	return q.stageChanged(relative, base, baseline, src, 0)
+}
+
+var ErrFull = errors.New("snapshot limit reached")
+
+// StageChangedLimited applies a queue-wide cap under the same lock as
+// deduplication. An unchanged file needs no slot, even at the limit.
+func (q *Journal) StageChangedLimited(relative, base, baseline string, src io.ReadSeeker, limit int) (Job, bool, error) {
+	if limit < 1 {
+		return Job{}, false, errors.New("positive snapshot limit required")
+	}
+	return q.stageChanged(relative, base, baseline, src, limit)
+}
+
+func (q *Journal) stageChanged(relative, base, baseline string, src io.ReadSeeker, limit int) (Job, bool, error) {
 	if !validPath(relative) {
 		return Job{}, false, errors.New("invalid relative path")
 	}
@@ -123,11 +154,30 @@ func (q *Journal) StageChanged(relative, base, baseline string, src io.ReadSeeke
 	if _, err = src.Seek(0, io.SeekStart); err != nil {
 		return Job{}, false, err
 	}
-	job, err := q.stageLocked(relative, base, src, digest)
+	if limit > 0 && len(jobs) >= limit {
+		return Job{}, false, ErrFull
+	}
+	var last string
+	if len(jobs) > 0 {
+		last = jobs[len(jobs)-1].ID
+	}
+	job, err := q.stageLocked(relative, base, src, digest, last)
 	return job, err == nil, err
 }
 
-func (q *Journal) stageLocked(relative, base string, src io.Reader, expected string) (Job, error) {
+// The original ID format sorts lexically. Treat its numeric field as a
+// logical sequence if the system clock repeats or goes backwards.
+func sequence(id string) (int64, error) {
+	if len(id) == 53 && id[20] == '-' {
+		n, err := strconv.ParseInt(id[:20], 10, 64)
+		if err == nil && n >= 0 && id[0] == '0' && strings.Trim(id[21:], "0123456789abcdef") == "" {
+			return n, nil
+		}
+	}
+	return 0, errors.New("invalid snapshot ID")
+}
+
+func (q *Journal) stageLocked(relative, base string, src io.Reader, expected, last string) (Job, error) {
 	if !validPath(relative) {
 		return Job{}, fmt.Errorf("invalid relative path")
 	}
@@ -135,7 +185,20 @@ func (q *Journal) stageLocked(relative, base string, src io.Reader, expected str
 	if _, err := rand.Read(nonce[:]); err != nil {
 		return Job{}, err
 	}
-	id := fmt.Sprintf("%020d-%s", time.Now().UnixNano(), hex.EncodeToString(nonce[:]))
+	seq := time.Now().UnixNano()
+	if last != "" {
+		prev, e := sequence(last)
+		if e != nil {
+			return Job{}, e
+		}
+		if prev == math.MaxInt64 {
+			return Job{}, errors.New("snapshot sequence exhausted")
+		}
+		if seq <= prev {
+			seq = prev + 1
+		}
+	}
+	id := fmt.Sprintf("%020d-%s", seq, hex.EncodeToString(nonce[:]))
 	j := Job{ID: id, Path: relative, BaseVersion: base}
 	h := sha256.New()
 	n, err := writeNew(q.blob(id), io.TeeReader(src, h))
@@ -157,30 +220,46 @@ func (q *Journal) stageLocked(relative, base string, src io.Reader, expected str
 	return j, nil
 }
 
+// Validate the ID before using it to construct any filesystem path.
+func (q *Journal) readJob(id string) (Job, error) {
+	if _, err := sequence(id); err != nil {
+		return Job{}, err
+	}
+	b, err := os.ReadFile(q.manifest(id))
+	if err != nil {
+		return Job{}, err
+	}
+	var j Job
+	if err = json.Unmarshal(b, &j); err != nil {
+		return Job{}, err
+	}
+	if !validPath(j.Path) || j.ID != id || j.Size < 0 || len(j.SHA256) != 64 || strings.Trim(j.SHA256, "0123456789abcdef") != "" {
+		return Job{}, fmt.Errorf("invalid journal record %s", id)
+	}
+	return j, nil
+}
+
 func (q *Journal) pending() ([]Job, error) {
+	// os.ReadDir already sorts by filename. All IDs have the same width.
 	entries, err := os.ReadDir(q.dir)
 	if err != nil {
 		return nil, err
 	}
 	var jobs []Job
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+	for _, entry := range entries {
+		id, ok := strings.CutSuffix(entry.Name(), ".json")
+		if !ok {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(q.dir, e.Name()))
+		if !entry.Type().IsRegular() {
+			return nil, errors.New("invalid snapshot manifest")
+		}
+		j, err := q.readJob(id)
 		if err != nil {
 			return nil, err
 		}
-		var j Job
-		if err = json.Unmarshal(b, &j); err != nil {
-			return nil, err
-		}
-		if !validPath(j.Path) || j.ID+".json" != e.Name() || strings.ContainsAny(j.ID, "/\\:") || j.Size < 0 {
-			return nil, fmt.Errorf("invalid journal record %s", e.Name())
-		}
 		jobs = append(jobs, j)
 	}
-	sort.Slice(jobs, func(i, k int) bool { return jobs[i].ID < jobs[k].ID })
 	return jobs, nil
 }
 

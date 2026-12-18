@@ -1,20 +1,40 @@
 # Validation record · 2026-12-18
 
-Developer preview 0.1.0-dev.58. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
+Developer preview 0.1.0-dev.59. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
 
 | Check | Result |
 | --- | --- |
 | Go 1.27.5 module verification, vet and Windows GUI compile | Passed |
 | Staticcheck v0.8.2 correctness, simplification and unused checks | Passed with `-checks "SA*,S*,U*,-ST*"`. Style rules excluded. |
 | govulncheck v1.11.0 after Go and dependency updates | No known findings reported in this scan |
-| Local suite, seven packages | 167 passed, 4 failed, 0 skipped (top-level tests) |
-| Local trial | Installed the GUI separately for one Windows user and exercised both shortcuts. No production installer, live Google account or upload. |
-| Demo | Five automated X: mounts and removals passed. Read both files in the interactive demo, confirmed identical SHA-256, then closed the dialog and verified X: was gone. |
+| Local suite, seven packages | 172 passed, 4 failed, 0 skipped per run (176 top-level tests, shuffle seeds 5918 and 5902) |
+| Local trial | Updated the per-user demo with a dev.58 backup. Verified the two shortcut targets and arguments. No production installer, live Google account or upload. |
+| Demo | Five automated X: mounts and removals passed before installation and one more after installation. The installed interactive test also passed. |
 | Recovery | Reopened the journal and restored 27 bytes to a new file without consuming the pending job. Tests cover corruption, existing destinations, stale jobs and changed file identity. |
 
-Build dev.58 was stamped 2026-12-18 17:47:12 UTC+07. The previous dev.57 suite contained 166 top-level tests. All four failures remain visible.
+Build dev.59 was stamped 2026-12-18 18:07:07 UTC+07. In the installed demo, a test wrote 27 new bytes to the generated document and sent OK within 10 ms. The process exited successfully, X: was gone and History contained exactly two files. The final copy matched the edited bytes by SHA-256.
 
-## Local history on Windows 10
+## Offline recovery
+
+On dev.58, a simulated clock rollback placed older pending data after a newer save. A malformed unrelated manifest also prevented copying a known intact job. Both cases reproduced before the fix and passed on dev.59. The logical ordering applies to newly queued saves under a single journal owner. It cannot infer the intended order of previously misordered jobs. Recovery by exact job still validates the requested record and payload. Enumerating or uploading a damaged queue remains blocked.
+
+Five new tests cover rollback across reopen, independent recovery, path confinement, deduplication at capacity and the 64-version demo limit. At capacity a new edit remains in the working file. Older snapshots are retained. The limit test does not simulate a physically full disk.
+
+```powershell
+go test -run '^$' -bench '^BenchmarkRestoreCopy64$' -benchmem -benchtime=400ms -count=5 ./journal
+```
+
+Median of five runs on the same laptop with the same benchmark added to both versions. Each iteration restores a tiny generated document from 64 pending records to a new path and removes the output. Queue setup is excluded.
+
+| Per recovery | dev.58 | dev.59 |
+| --- | ---: | ---: |
+| Elapsed | 3.381 ms | 1.372 ms |
+| Allocated bytes | 179,654 | 39,215 |
+| Allocations | 944 | 48 |
+
+This measures local recovery overhead only. Large files, network transfer and Google sync were not benchmarked.
+
+## Local history on Windows 10 (dev.58)
 
 The installed interactive demo was tested with a generated 27-byte replacement, deliberately the same length as the original. The tester waited for the second history file, checked its SHA-256, removed the generated source, closed X: and verified the copy again. The copy remained intact after unmount. This checks recovery **after capture**. A save immediately followed by deletion before capture is still at risk.
 

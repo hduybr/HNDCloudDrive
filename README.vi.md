@@ -4,7 +4,7 @@
 
 HND CloudDrive đưa Google Drive vào File Explorer trên Windows 11 x64. Mục tiêu là mở nhanh tài liệu đã lưu cục bộ, tiếp tục làm việc khi mất mạng và giữ lại những thay đổi chưa được máy chủ xác nhận.
 
-**Bản thử nghiệm 0.1.0-dev.58 chỉ dành cho phát triển.** Bốn kiểm thử chặn xóa thất bại trên Windows 10. Bản này chặn cài đặt và đồng bộ trên nền tảng đó. Chưa nghiệm thu trên Windows 11. Hãy dùng hồ sơ Windows riêng và dữ liệu mẫu, giữ bản sao độc lập của tài liệu quan trọng.
+**Bản thử nghiệm 0.1.0-dev.59 chỉ dành cho phát triển.** Bốn kiểm thử chặn xóa thất bại trên Windows 10. Bản này chặn cài đặt và đồng bộ trên nền tảng đó. Chưa nghiệm thu trên Windows 11. Hãy dùng hồ sơ Windows riêng và dữ liệu mẫu, giữ bản sao độc lập của tài liệu quan trọng.
 
 ## Dùng thử cục bộ
 
@@ -21,6 +21,8 @@ Không cần cấu hình OAuth cho các lệnh trên. Việc mở được ổ m
 1. Đổi vài chữ trong `X:\HND-test.txt`, lưu và đóng trình soạn thảo.
 2. Nhấn OK để mở History. So sánh nội dung bản mới nhất với phần vừa sửa. Thư mục này nằm ngoài ổ X: và vẫn còn sau khi đóng ổ.
 3. Nếu muốn thử xóa, chỉ dùng tệp mẫu và kiểm tra bản lưu đã xuất hiện trong History trước. Mỗi phiên có tối đa 64 phiên bản kể cả bản đầu, mỗi phiên bản tối đa 1 MiB.
+
+Ứng dụng lưu xong lần sửa cuối trước khi mở History. Khi đã đủ 64 phiên bản, bạn vẫn có thể đóng tệp nếu nội dung không đổi. Nếu lần sửa mới vượt giới hạn, hãy mở thư mục ghi trong cảnh báo và sao chép tệp mẫu sang nơi khác. Xem [kết quả đo tốc độ khôi phục](docs/validation.md#offline-recovery).
 
 Tệp bị xóa ngay khi chưa kịp lưu phiên bản vẫn có thể mất thay đổi. Bản này chưa sửa được lỗi chặn xóa của Windows 10.
 
