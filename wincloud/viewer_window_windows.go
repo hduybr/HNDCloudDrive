@@ -171,9 +171,9 @@ func (a *viewerWindow) finish() {
 			a.info("Google chưa cấp đúng quyền chỉ xem thông tin tệp.", "Google has not granted permission to view file information only.")
 		case errors.Is(r.err, auth.ErrReauthorize):
 			a.clearList()
-			a.info("Phiên đã hết hạn. Chọn Quên phiên rồi đăng nhập lại.", "Your session expired. Choose Forget session, then sign in again.")
+			a.info("Phiên không còn hiệu lực. Chọn Đăng nhập Google; không cần chọn lại JSON.", "Session no longer valid. Sign in to Google again; no need to reselect the JSON.")
 		case errors.Is(r.err, errViewerLogin):
-			a.info("Chưa đăng nhập. Kiểm tra quyền thử nghiệm và Drive API.", "Not signed in. Check test access and the Drive API.")
+			a.info("Đăng nhập chưa hoàn tất. Thử lại hoặc kiểm tra quyền thử nghiệm và Drive API.", "Sign-in did not finish. Try again or check test access and the Drive API.")
 		default:
 			a.info("Chưa đọc được Drive. Kiểm tra mạng, quyền và cấu hình.", "Could not read Drive. Check the network, permissions and configuration.")
 		}

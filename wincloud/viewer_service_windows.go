@@ -41,6 +41,68 @@ type viewerPage struct {
 var errViewerConfig = errors.New("viewer needs desktop OAuth configuration")
 var errViewerLogin = errors.New("viewer login incomplete")
 
+// viewerSession opens the UI for authentication only after an explicit
+// sign-in action and a missing or revoked session. Do not delete the existing
+// session or Desktop OAuth configuration before authentication succeeds.
+func viewerSession(ctx context.Context, cfg oauth2.Config, store auth.Store, allowLogin bool, signIn func() error) (oauth2.TokenSource, error) {
+	resume := func() (oauth2.TokenSource, error) {
+		src, err := auth.Session(ctx, cfg, store)
+		if err != nil {
+			return nil, err
+		}
+		// A previously saved token can fail on its first refresh. Check before
+		// deciding whether the user needs to authorize again.
+		if _, err = src.Token(); err != nil {
+			return nil, err
+		}
+		return src, nil
+	}
+	src, err := resume()
+	if err == nil || !allowLogin || !(errors.Is(err, auth.ErrNoSession) || errors.Is(err, auth.ErrReauthorize)) {
+		return src, err
+	}
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
+	if err = signIn(); err != nil {
+		return nil, errors.Join(errViewerLogin, err)
+	}
+	return resume()
+}
+
+func viewerAuthorize(ctx context.Context, cfg oauth2.Config, store auth.Store, browser func(string) error, probe func(context.Context, *oauth2.Token) (viewerPage, error)) (viewerPage, error) {
+	var verified viewerPage
+	err := auth.AuthorizeNextAccountToken(ctx, cfg, browser, func(tok *oauth2.Token) error {
+		page, err := probe(ctx, tok)
+		if err != nil {
+			return err
+		}
+		if err = ctx.Err(); err != nil {
+			return err
+		}
+		// Keep the previous encrypted record until consent, account details,
+		// and the first listing have succeeded. Save replaces it atomically.
+		if err = store.Save(tok); err != nil {
+			return err
+		}
+		verified = page
+		return nil
+	})
+	return verified, err
+}
+
+func viewerReadPage(ctx context.Context, c *drive.Client, parent, page string) (viewerPage, error) {
+	var p viewerPage
+	var err error
+	if p.quota, err = c.AboutAccount(ctx); err != nil {
+		return viewerPage{}, err
+	}
+	if p.files, p.next, err = c.List(ctx, parent, page); err != nil {
+		return viewerPage{}, err
+	}
+	return p, nil
+}
+
 func viewerLoad(ctx context.Context, parent, page string, allowLogin bool) (viewerPage, error) {
 	var p viewerPage
 	cfg, store, err := auth.ViewerConfig()
@@ -51,37 +113,20 @@ func viewerLoad(ctx context.Context, parent, page string, allowLogin bool) (view
 		return p, err
 	}
 	ctx = context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Timeout: 25 * time.Second, CheckRedirect: noViewerRedirect})
-	src, err := auth.Session(ctx, cfg, store)
-	if errors.Is(err, auth.ErrNoSession) && allowLogin {
-		err = auth.AuthorizeNextAccountToken(ctx, cfg, viewerBrowser, func(tok *oauth2.Token) error {
-			q, e := viewerClient(oauth2.StaticTokenSource(tok)).AboutAccount(ctx)
-			if e != nil {
-				return e
-			}
-			p.quota = q
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return store.Save(tok)
+	src, err := viewerSession(ctx, cfg, store, allowLogin, func() error {
+		var e error
+		p, e = viewerAuthorize(ctx, cfg, store, viewerBrowser, func(ctx context.Context, tok *oauth2.Token) (viewerPage, error) {
+			return viewerReadPage(ctx, viewerClient(oauth2.StaticTokenSource(tok)), parent, page)
 		})
-		if err != nil {
-			return p, errors.Join(errViewerLogin, err)
-		}
-		src, err = auth.Session(ctx, cfg, store)
-	}
+		return e
+	})
 	if err != nil {
 		return p, err
 	}
-	if _, err = src.Token(); err != nil {
-		return p, err
+	if p.quota.AccountID != "" {
+		// Authorization already verified and fetched this page. Do not issue a
+		// duplicate list after the new protected token is committed.
+		return p, nil
 	}
-	c := viewerClient(src)
-	if p.quota.AccountID == "" {
-		p.quota, err = c.AboutAccount(ctx)
-	}
-	if err != nil {
-		return p, err
-	}
-	p.files, p.next, err = c.List(ctx, parent, page)
-	return p, err
+	return viewerReadPage(ctx, viewerClient(src), parent, page)
 }

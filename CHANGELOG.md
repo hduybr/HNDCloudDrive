@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.63 · Reconnect the read-only Google viewer
+
+- If a saved Google authorization expires or is revoked, select Sign in to Google to reconnect without reselecting the Desktop OAuth JSON. Reopening or refreshing never opens the browser automatically.
+- Do not remove the previous protected session if reconnection is canceled or fails. Successful read-only authorization replaces it only after account details and the first listing are verified. No changes to personal sync, Drive permissions, or Windows safety gates.
+- Harden the native deletion test harness so an unrelated child-process error cannot be counted as Cloud Files protection. Four Windows 10 deletion cases remain blocked; this is test coverage, not a runtime fix.
+
 ## 0.1.0-dev.62 · Preview language setting
 
 - Switch between Tiếng Việt and English from Settings without reopening the preview. Vietnamese is the default, and the preference is remembered for the viewer, sample, and About.

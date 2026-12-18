@@ -12,6 +12,8 @@ Bản dev.61 dùng tài khoản Google thật để xem dung lượng, thư mụ
 4. Sau khi trình duyệt báo đã nhận phản hồi, quay lại ứng dụng. Nhấp đúp thư mục để duyệt, nhấp đúp tệp để xem loại và kích thước nếu có. **Quay lại** trở về trang trước. **Làm mới** cập nhật thư mục hiện tại.
 5. Đóng và mở lại để kiểm tra phiên. **Quên phiên** xóa hai bản cục bộ đã mã hóa. Nếu muốn thu hồi quyền tại Google, vào [Kết nối tài khoản](https://myaccount.google.com/connections). Khi đổi dự án hoặc tài khoản, chọn Quên phiên trước khi kết nối lại.
 
+Từ dev.63, nếu Google báo phiên hết hạn hoặc bị thu hồi, chọn **Đăng nhập Google** để kết nối lại mà không cần chọn lại tệp JSON. Mở lại ứng dụng hoặc nhấn Làm mới không tự mở trình duyệt. **Quên phiên** chỉ cần khi muốn xóa cấu hình cục bộ, chẳng hạn để đổi dự án OAuth.
+
 Nếu không đăng nhập được, kiểm tra Drive API, danh sách tài khoản được phép, loại OAuth client và mạng. Nếu cửa sổ đã đóng hoặc phiên đợi quá 5 phút, hãy bắt đầu lại từ ứng dụng. Không gửi JSON, URL callback, mã xác thực, email hoặc tên tệp khi báo lỗi.
 
 ## English
@@ -20,7 +22,7 @@ In dev.62 or later, choose **Cài đặt (Settings) → Ngôn ngữ (Language) �
 
 Use a Google Cloud test project you control. Enable the [Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), configure Google Auth Platform branding and audience, and allow the testing account. Select the Drive metadata read-only scope in Data Access. Create a **Desktop app** [OAuth client](https://console.cloud.google.com/auth/clients) and keep the downloaded JSON private. The installer includes no shared OAuth client.
 
-Choose **Sign in**, select that JSON on first use and review Google's consent screen in your browser. The app asks for `drive.metadata.readonly` only. If you see a different project or broader permissions, stop. Return to the viewer for quota and My Drive. Double-click folders to browse or files to see details. Back returns to the previous location or page. Refresh reloads the current view. Reopen to reuse a valid session. Test access can expire or be revoked.
+Choose **Sign in**, select that JSON on first use and review Google's consent screen in your browser. The app asks for `drive.metadata.readonly` only. If you see a different project or broader permissions, stop. Return to the viewer for quota and My Drive. Double-click folders to browse or files to see details. Back returns to the previous location or page. Refresh reloads the current view. Reopen to reuse a valid session. Test access can expire or be revoked. In dev.63 or later, choose **Sign in to Google** to reconnect with the saved Desktop OAuth configuration. Opening or refreshing the app does not start browser sign-in on its own. Use **Forget session** if you intend to remove the local configuration, for example before changing OAuth projects.
 
 ## Privacy and boundaries
 
