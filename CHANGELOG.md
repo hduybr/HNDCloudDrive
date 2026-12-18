@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.64 · Clarify real Google access and validate Windows 10 groundwork
+
+- Keep the read-only Google limit and sample X: distinction visible after sign-in, in both languages.
+- Test exact least-privilege OAuth scope handling for a future opt-in file workspace; no new scope is requested by this preview.
+- Keep setup, personal mounts and sync disabled. Existing Google viewer sessions remain separate and compatible.
+
 ## 0.1.0-dev.63 · Reconnect the read-only Google viewer
 
 - If a saved Google authorization expires or is revoked, select Sign in to Google to reconnect without reselecting the Desktop OAuth JSON. Reopening or refreshing never opens the browser automatically.

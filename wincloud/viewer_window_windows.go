@@ -29,6 +29,7 @@ const (
 	vInfo
 	vPath
 	vSettings
+	vCapability
 	vReady = 0x8010
 )
 
@@ -107,7 +108,13 @@ func viewerPathLabel(lang previewLanguage, path []viewerLocation, count int) str
 	return fmt.Sprintf("%d   ·   %s", count, name)
 }
 
+func viewerCapabilityLabel(lang previewLanguage) string {
+	return lang.pick("Google Drive: chỉ xem thông tin. Ổ X: chỉ dùng dữ liệu mẫu. Không đồng bộ.",
+		"Google Drive: view details only. X: uses sample data. No sync.")
+}
+
 func (a *viewerWindow) refreshLabels() {
+	viewText(a.controls[vCapability], viewerCapabilityLabel(a.lang))
 	for _, id := range []int{vConnect, vSample, vForget, vSettings, vBack, vOpen, vNext} {
 		viewText(a.controls[id], viewerButtonLabel(a.lang, id, len(a.path) > 0))
 	}
@@ -395,7 +402,8 @@ func RunViewer(connect bool) error {
 		{vSettings, "BUTTON", "", 530, 14, 128, 34, 0x10000},
 		{vInfo, "STATIC", "", 17, 60, 645, 24, 0x80},
 		{vPath, "STATIC", "", 17, 88, 645, 21, 0x80},
-		{vList, "LISTBOX", "", 17, 111, 642, 253, 0xa10101},
+		{vCapability, "STATIC", "", 17, 111, 645, 23, 0x80},
+		{vList, "LISTBOX", "", 17, 137, 642, 227, 0xa10101},
 		{vBack, "BUTTON", "", 17, 380, 152, 32, 0x10000},
 		{vOpen, "BUTTON", "", 180, 380, 263, 32, 0x10000},
 		{vNext, "BUTTON", "", 455, 380, 204, 32, 0x10000},

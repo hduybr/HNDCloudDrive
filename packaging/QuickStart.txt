@@ -1,4 +1,4 @@
-HND CloudDrive Preview   |   Windows x64   |   0.1.0-dev.63
+HND CloudDrive Preview   |   Windows x64   |   0.1.0-dev.64
 
 To change the app to English, choose Cài đặt > Ngôn ngữ > English.
 The preview remembers your choice. Choose Sign in to Google for a real account. On first use, select the Desktop

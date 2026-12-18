@@ -19,8 +19,10 @@ import (
 
 const MetadataScope = "https://www.googleapis.com/auth/drive.metadata.readonly"
 const DriveScope = "https://www.googleapis.com/auth/drive"
+const DriveFileScope = "https://www.googleapis.com/auth/drive.file"
 
 var ErrViewerScope = errors.New("only Drive read-only metadata access is allowed")
+var ErrDriveFileScope = errors.New("only access to app-selected Drive files is allowed")
 var ErrReauthorize = errors.New("Google authorization revoked or expired; reconnect account")
 var ErrNoSession = errors.New("no saved Google session")
 
@@ -167,15 +169,29 @@ func authorizeWithTokenOptions(ctx context.Context, cfg oauth2.Config, openBrows
 			return errors.New("Google did not return a persistent offline session")
 		}
 		scopes, ok := t.Extra("scope").(string)
-		if len(cfg.Scopes) == 1 && cfg.Scopes[0] == MetadataScope {
-			if !ok || strings.TrimSpace(scopes) != MetadataScope {
-				return ErrViewerScope
+		if want := exactDriveScope(cfg.Scopes); want != "" {
+			if !ok || strings.TrimSpace(scopes) != want {
+				return scopeError(want)
 			}
 		} else if ok && !hasScope(scopes, DriveScope) {
 			return errors.New("Google Drive access was not granted")
 		}
 		return accept(t)
 	}
+}
+
+func exactDriveScope(scopes []string) string {
+	if len(scopes) == 1 && (scopes[0] == MetadataScope || scopes[0] == DriveFileScope) {
+		return scopes[0]
+	}
+	return ""
+}
+
+func scopeError(want string) error {
+	if want == MetadataScope {
+		return ErrViewerScope
+	}
+	return ErrDriveFileScope
 }
 
 func hasScope(scopes, want string) bool {
@@ -206,15 +222,15 @@ func Session(ctx context.Context, cfg oauth2.Config, store Store) (oauth2.TokenS
 	if t.RefreshToken == "" {
 		return nil, ErrReauthorize
 	}
-	return &persistentSource{source: cfg.TokenSource(ctx, t), store: store, saved: *t, viewer: len(cfg.Scopes) == 1 && cfg.Scopes[0] == MetadataScope}, nil
+	return &persistentSource{source: cfg.TokenSource(ctx, t), store: store, saved: *t, exactScope: exactDriveScope(cfg.Scopes)}, nil
 }
 
 type persistentSource struct {
-	viewer bool
-	mu     sync.Mutex
-	source oauth2.TokenSource
-	store  Store
-	saved  oauth2.Token
+	exactScope string
+	mu         sync.Mutex
+	source     oauth2.TokenSource
+	store      Store
+	saved      oauth2.Token
 }
 
 func (s *persistentSource) Token() (*oauth2.Token, error) {
@@ -227,8 +243,8 @@ func (s *persistentSource) Token() (*oauth2.Token, error) {
 	if t.RefreshToken == "" {
 		return nil, ErrReauthorize
 	}
-	if scopes, ok := t.Extra("scope").(string); s.viewer && ok && strings.TrimSpace(scopes) != MetadataScope {
-		return nil, ErrViewerScope
+	if scopes, ok := t.Extra("scope").(string); s.exactScope != "" && ok && strings.TrimSpace(scopes) != s.exactScope {
+		return nil, scopeError(s.exactScope)
 	}
 	if t.AccessToken != s.saved.AccessToken || t.RefreshToken != s.saved.RefreshToken || !t.Expiry.Equal(s.saved.Expiry) || t.TokenType != s.saved.TokenType {
 		if err := s.store.Save(t); err != nil {
