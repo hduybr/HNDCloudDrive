@@ -1,6 +1,16 @@
 # Validation record · 2026-12-18
 
-Developer preview 0.1.0-dev.59. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
+## Windows sample installer · 0.1.0-dev.60
+
+The installer contains the sample executable built from `./cmd/preview`, instructions, notices and license files. The developer client is excluded. The preview entry point accepts no arguments for normal use, `--about` for program information and `--self-test` for a local mounting check. Other arguments return exit code 2.
+
+On Windows 10 Pro 21H1, the full suite with shuffle seed 6018 returned 174 passes and the same four delete failures in eight packages. Both new entry point tests passed. A per-user install, Start shortcut target, file hash, sample self-test, rejection of setup and login, and uninstall were checked on this laptop. This does not establish Windows 11 compatibility or safe personal sync.
+
+To build the sample installer from source, use Go 1.27.5 and Inno Setup 6 on Windows x64. From the repository root, run `./packaging/build-preview.ps1` with the optional `-Compiler` path to ISCC.exe. The script tests the sample, builds the GUI and writes the installer and SHA256SUMS.txt under dist. The build embeds local build time. Checksums apply to a specific download.
+
+## Developer preview · 0.1.0-dev.59
+
+Windows baseline. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
 
 | Check | Result |
 | --- | --- |
@@ -77,5 +87,5 @@ The catalog validation walk now memoizes depth and avoids recreating the entire 
 - [ ] **P0** Simulate process termination, loss of connectivity, full disks and revoked authorization during capture, upload and recovery. Verify exact transaction IDs and retained local bytes after restart.
 - [ ] **P0** Exercise concurrent Office saves, changed remote versions, empty files, conflict copies, large resumable uploads and nested folders with synthetic accounts. No silent overwrite or removal.
 - [ ] Verify startup after first sign-in, explicit opt-out, installer rollback, uninstall and a preoccupied Z: on fresh Windows 11 profiles.
-- [ ] Document the privacy policy and consent screen. Complete provider review and code signing before distributing binaries. Publish checksums for each release.
+- [ ] Document the privacy policy and consent screen. Complete provider review and code signing before distributing a client that can connect to Google. The unsigned sample is restricted to local fixtures. Publish checksums for each release.
 - [ ] Measure cold startup, cache hits, large queues, throttling and idle CPU separately. Keep personal paths and provider identifiers out of reports.

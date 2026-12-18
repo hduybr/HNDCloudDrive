@@ -20,13 +20,18 @@ import (
 
 func demoNotice(text string, flags uintptr) uintptr {
 	if stamp, err := NormalizeBuildStamp(BuildStamp); err == nil {
-		text += "\n\nNgày giờ build: " + stamp
+		text += "\n\nBuild: " + stamp
 	}
 	msg, title := trayUTF(text), trayUTF("HND CloudDrive · "+AppVersion+" · "+AppAuthor)
 	choice, _, _ := trayUser.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), flags)
 	runtime.KeepAlive(msg)
 	runtime.KeepAlive(title)
 	return choice
+}
+
+// ShowPreviewAbout describes the public sample without suggesting account access.
+func ShowPreviewAbout() {
+	demoNotice("HND CloudDrive Preview · Local sample only\n\nChỉ dùng tệp mẫu trên ổ X:. Không đăng nhập hay đồng bộ Google Drive.\n\nThis preview uses generated files on X:. Google sign-in and sync are unavailable.", 0x40)
 }
 
 // Show only the finished sample. The data directory survives closing the UI.
@@ -45,6 +50,7 @@ func RunLocalDemo(interactive bool) (err error) {
 				if sessionDir != "" {
 					message += "\n\nThư mục chứa tệp mẫu của phiên này\n" + sessionDir
 				}
+				message += "\n\nDemo incomplete. Check X: availability and free space. Keep the working file. History may be incomplete."
 				demoNotice(message, 0x30)
 			}
 		}()
@@ -117,7 +123,7 @@ func RunLocalDemo(interactive bool) (err error) {
 			return errors.Join(e, history.stop())
 		}
 		_ = open.Process.Release()
-		choice := demoNotice("Hãy sửa và lưu X:\\HND-test.txt. Ứng dụng chỉ theo dõi tệp mẫu này khi cửa sổ đang mở.\n\nBản lưu mới xuất hiện trong thư mục History sau khi tệp đóng. Kiểm tra bản lưu trước khi thử xóa. Tối đa 1 MiB mỗi tệp và 64 phiên bản, kể cả bản đầu.\n\nKhông kết nối Google. Không dùng dữ liệu thật. Nhấn OK để mở lịch sử và đóng ổ X:. Nhấn Cancel để chỉ đóng ổ.\n\nLịch sử lưu tại\n"+history.folder, 0x41)
+		choice := demoNotice("1. Sửa X:\\HND-test.txt, lưu và đóng trình soạn thảo.\n2. Nhấn OK để xem History và đóng ổ X:. Cancel chỉ đóng ổ.\n\nChỉ dùng tệp mẫu. Không đồng bộ Google Drive. Tối đa 64 phiên bản, 1 MiB mỗi bản. Kiểm tra bản lưu trước khi thử xóa.\n\nEdit X:\\HND-test.txt, save and close the editor. OK opens History and closes X:. Cancel just closes X:.\n\nSample files only. No Google sync. Max 64 versions, 1 MiB each. Verify a copy before deleting the sample.\n\nHistory\n"+history.folder, 0x41)
 		// Finish the final checkpoint before Explorer lists History.
 		if e = history.stop(); e != nil {
 			return e

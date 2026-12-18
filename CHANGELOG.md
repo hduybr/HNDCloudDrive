@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased · 0.1.0-dev.59
+## 0.1.0-dev.60 · Windows sample preview
+
+- Add a per-user x64 installer with a Start shortcut and Windows uninstall entry. The preview executable opens the generated X: sample directly and rejects account, setup and sync commands.
+- Add bilingual sample instructions, separate install and data folders, and an installer checksum. Removing the preview leaves sample history intact.
+- Keep the developer client out of the installer. Four Windows 10 delete safeguards still fail. Never use personal data.
+
+## 0.1.0-dev.59
 
 - Preserve pending save order across clock rollback and restart. Restore one verified version without parsing unrelated manifests, even when another record is damaged. A corrupt queue still blocks uploads.
 - Check for duplicate saves before enforcing the demo limit. Complete the final checkpoint before opening History. Show the working folder if a save exceeds the size or count limit.

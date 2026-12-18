@@ -1,0 +1,21 @@
+HND CloudDrive Preview   |   Windows x64   |   Local sample only
+
+Open HND CloudDrive Preview from Start. Leave X: free.
+Edit X:\HND-test.txt, save, close the editor and press OK.
+Compare the newest text copy in History with your edit.
+Cancel closes X: without opening History. Only HND-test.txt is tracked.
+Each run keeps its own folder under %LOCALAPPDATA%\HNDCloudDrive-Samples.
+Only use sample data. A file deleted before capture may be lost.
+Up to 64 versions per session, 1 MiB each. No Google connection or sync.
+Uninstall from Settings > Apps. Your sample history stays on disk.
+
+Mở HND CloudDrive Preview từ Start. Ổ X: cần còn trống.
+Sửa X:\HND-test.txt, lưu, đóng trình soạn thảo và nhấn OK.
+So sánh bản mới nhất trong History với nội dung vừa sửa.
+Cancel đóng ổ X: và giữ lịch sử. Chỉ HND-test.txt được theo dõi.
+Không dùng tài liệu thật. Xóa trước khi có bản lưu có thể mất thay đổi.
+Tối đa 64 phiên bản mỗi phiên, mỗi bản 1 MiB. Không đồng bộ Google Drive.
+Gỡ trong Cài đặt > Ứng dụng. Thư mục mẫu vẫn còn trên máy.
+
+https://github.com/hduybr/HNDCloudDrive
+Installer built with Inno Setup (https://jrsoftware.org/).
