@@ -1,14 +1,18 @@
 # Validation record · 2026-12-18
 
-Developer preview 0.1.0-dev.56. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
+Developer preview 0.1.0-dev.57. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
 
 | Check | Result |
 | --- | --- |
 | Go 1.27.5 module verification, vet and Windows GUI compile | Passed |
 | Staticcheck v0.8.2 correctness, simplification and unused checks | Passed with `-checks "SA*,S*,U*,-ST*"`. Style rules excluded. |
 | govulncheck v1.11.0 after Go and dependency updates | No known findings reported in this scan |
-| Local suite, seven packages | 157 passed, 4 failed, 0 skipped (top-level tests) |
-| Provider, account and installer validation | No live Google account, live upload, installation or upgrade attempted |
+| Local suite, seven packages | 162 passed, 4 failed, 0 skipped (top-level tests) |
+| Local trial | Installed the GUI separately for one Windows user and exercised both shortcuts. No production installer, live Google account or upload. |
+| Demo | Five automated X: mounts and removals passed. Read both files in the interactive demo, confirmed identical SHA-256, then closed the dialog and verified X: was gone. |
+| Recovery | Reopened the journal and restored 27 bytes to a new file without consuming the pending job. Tests cover corruption, existing destinations, stale jobs and changed file identity. |
+
+Two shuffled runs (seeds 1218 and 1718) on this host produced the same four failures. The dev.57 local build was stamped 2026-12-18 17:35:10 UTC+07. The earlier dev.56 suite contained 161 top-level cases. No failing tests were removed.
 
 ## Delete safety
 
@@ -21,7 +25,9 @@ Reproduce in an isolated Windows profile with `go test -count=1 -timeout=180s -v
 - `TestPersonalCleanBinaryDeleteFailsClosedUntilDurableSnapshotSafe`
 - `TestCloudFilesGuardDeniesExternalDeleteAndRenameWithoutExplorerHang`
 
-The command entry point refuses setup and sync on Cloud Files builds below 22000. This reduces exposure on the observed platform. It does not repair the Windows 10 behavior or prove the guard on newer systems. Tests exercise the underlying provider directly.
+The command entry point refuses setup and sync on Cloud Files builds below 22000. On newer builds it also checks a new isolated sync root under the user cache. A separate Windows process attempts to delete a generated placeholder. Only a provider callback plus an unchanged file identity and matching bytes can pass. A second attempt follows a same-size edit if the first check passed. A timeout, missing callback or uncertain outcome prevents startup.
+
+On this Windows 10 host, `--local-check` detected the loss of the generated file and returned exit code 1. The setup test and mount restoration commands also refused to start. This does not repair the underlying Windows behavior or certify newer systems. The four failing tests exercise the native provider directly. See [Microsoft's report on 21H1](https://learn.microsoft.com/en-us/answers/questions/523647/cloud-filter-api-delete-callback-deletes-a-file-re).
 
 ## Idle catalog work
 

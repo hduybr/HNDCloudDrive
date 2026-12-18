@@ -218,13 +218,18 @@ func sha256FileBounded(path string, limit int64) (string, int64, error) {
 	return hex.EncodeToString(hash.Sum(nil)), size, nil
 }
 func copyVerifiedUserData(src, dst string, expected int64) (string, int64, error) {
-	before, e := os.Lstat(src)
+	before, e := snapshotFileInfo(src)
 	if e != nil || !before.Mode().IsRegular() || before.Size() != expected {
 		return "", 0, errors.New("local file changed before recovery")
 	}
 	input, e := os.Open(src)
 	if e != nil {
 		return "", 0, e
+	}
+	current, e := input.Stat()
+	if e != nil || !os.SameFile(before, current) {
+		input.Close()
+		return "", 0, errors.New("user file replaced while opening for recovery")
 	}
 	output, e := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if e != nil {
@@ -247,7 +252,7 @@ func copyVerifiedUserData(src, dst string, expected int64) (string, int64, error
 	if e != nil || copiedDigest != digest || copiedSize != size {
 		return "", 0, errors.New("recovery backup checksum mismatch")
 	}
-	after, e := os.Lstat(src)
+	after, e := snapshotFileInfo(src)
 	if e != nil || !os.SameFile(before, after) || after.Size() != size {
 		return "", 0, errors.New("user file replaced before recovery move")
 	}

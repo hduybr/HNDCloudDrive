@@ -583,6 +583,13 @@ func openProjectionNamed(dir, account string, desired drive.NamespaceIndex, sour
 			return nil, e
 		}
 		p.fs = fs
+		// This root is new and has not published any user files. If setup
+		// fails, release its registration as well as its connection.
+		defer func() {
+			if err != nil {
+				err = errors.Join(err, fs.Close())
+			}
+		}()
 		fs.provider.streaming.Store(true)
 		// No placeholders exist during first registration. Reconnect with
 		// strict viewing-only notifications before publishing real items.
@@ -596,11 +603,6 @@ func openProjectionNamed(dir, account string, desired drive.NamespaceIndex, sour
 			}
 		}
 
-		defer func() {
-			if err != nil {
-				fs.Disconnect()
-			}
-		}()
 		id, e := rootIdentity(root)
 		if e != nil {
 			return nil, e

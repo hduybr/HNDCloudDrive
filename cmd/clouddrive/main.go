@@ -21,6 +21,20 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "--local-demo" || os.Args[1] == "--local-demo-test") {
+		if e := wincloud.RunLocalDemo(os.Args[1] == "--local-demo"); e != nil {
+			fmt.Fprintln(os.Stderr, e)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) == 2 && (os.Args[1] == "--local-check" || os.Args[1] == "--local-check-ui") {
+		if e := wincloud.RunLocalCheck(os.Args[1] == "--local-check-ui"); e != nil {
+			fmt.Fprintln(os.Stderr, e)
+			os.Exit(1)
+		}
+		return
+	}
 	// Before installation, sign-in, startup registration or mounting any user data.
 	if !diagnosticOrRemoval(os.Args) {
 		if err := wincloud.CheckSupportedPlatform(); err != nil {
@@ -269,7 +283,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		fmt.Printf("Native CFAPI check passed: platform=%d.%d, fetches=%d, hydration=%s, local save+flush=%s, automatic stage=%s, staged bytes=%d.\n", result.Platform.Build, result.Platform.Revision, result.Fetches, result.Hydration, result.LocalSave, result.StageDelay, result.StagedBytes)
+		fmt.Printf("Native CFAPI check passed: platform=%d.%d, fetches=%d, hydration=%s, local save+flush=%s, automatic stage=%s, staged bytes=%d, restored bytes=%d.\n", result.Platform.Build, result.Platform.Revision, result.Fetches, result.Hydration, result.LocalSave, result.StageDelay, result.StagedBytes, result.RestoredBytes)
 		return
 	}
 	if len(os.Args) == 3 && (os.Args[1] == "--login" || os.Args[1] == "--probe" || os.Args[1] == "--quota-readonly-check" || os.Args[1] == "--login-test" || os.Args[1] == "--transfer-test" || os.Args[1] == "--sync-live-test" || os.Args[1] == "--tree-live-test" || os.Args[1] == "--namespace-live-test" || os.Args[1] == "--auto-namespace-test" || os.Args[1] == "--native-pull-test" || os.Args[1] == "--multi-sync-test" || strings.HasPrefix(os.Args[1], "--preview-") || strings.HasPrefix(os.Args[1], "--worker-")) {
@@ -291,7 +305,7 @@ func main() {
 	fmt.Println("       HNDCloudDriveSetup.exe --uninstall-preview (preserves local data and login)")
 	fmt.Println("       HNDCloudDrive.exe --install-preview <desktop-client-json> | --app | --installed-test | --installed-offline-test")
 	fmt.Println("       HNDCloudDrive.exe --cache-file | --offline-check <desktop-client-json> <file-id>")
-	fmt.Println("       HNDCloudDrive.exe --native-check")
+	fmt.Println("       HNDCloudDrive.exe --native-check | --local-check | --local-check-ui | --local-demo | --local-demo-test")
 	fmt.Println("       HNDCloudDrive.exe --sync-live-test <desktop-client-json>")
 	fmt.Println("       HNDCloudDrive.exe --tree-live-test <desktop-client-json>")
 	fmt.Println("       HNDCloudDrive.exe --namespace-live-test <desktop-client-json>")

@@ -31,6 +31,9 @@ func (p *dynamicProjection) cleanEmptyPersonalFolder(n drive.NamespaceNode, full
 		!emptyEnrolledFolder(p.state.Applied, n.File.ID) {
 		return false
 	}
+	return p.localFolderEmpty(n, full)
+}
+func (p *dynamicProjection) localFolderEmpty(n drive.NamespaceNode, full string) bool {
 	info, err := p.inspect(full, n, true)
 	if err != nil || !info.directory || info.dirty {
 		return false
@@ -83,8 +86,7 @@ func confirmPersonalDeleteClean(c personalDeleteCandidate) error {
 	return nil
 }
 
-// ConfigurePersonalVaultDelete accepts Windows Delete only for pristine
-// account-bound Google files or empty registered folders. The CFAPI callback
+// ConfigurePersonalVaultDelete accepts only pristine empty registered folders. The CFAPI callback
 // fsyncs an immutable C: intent before Explorer is allowed to delete.
 // Unknown/dirty/nonempty/native objects continue to be protected.
 func ConfigurePersonalVaultDelete(w *personalWriter) error {
@@ -101,26 +103,27 @@ func ConfigurePersonalVaultDelete(w *personalWriter) error {
 	// The next quiet worker cycle must verify the file again. This fence is
 	// deliberately conservative: even a read-only close denies stale Delete.
 	touched := new(sync.Map)
-	for id, n := range w.p.state.Applied.Nodes {
-		if w.p.protected[id] || id == w.vaultID ||
-			!eligibleProjection(n) || n.File.MimeType == drive.WorkspaceLinkMime || n.File.Trashed {
+	// Build the parent set once. Include protected and unprojectable children:
+	// no folder containing any enrolled item may enter the delete allowlist.
+	applied := w.p.state.Applied
+	occupied := make(map[string]bool)
+	for _, n := range applied.Nodes {
+		occupied[n.Parent] = true
+	}
+	for id, n := range applied.Nodes {
+		if n.File.MimeType != drive.FolderMime || n.File.ID != id || n.File.Size != nil ||
+			n.LocalName != n.File.Name || id == applied.RootID || occupied[id] ||
+			w.p.protected[id] || id == w.vaultID || !eligibleProjection(n) || n.File.Trashed {
 			continue
 		}
 		full, err := projectionPath(w.p.fs.path, w.p.state.Applied, id)
 		if err != nil {
 			continue
 		}
-		if n.File.MimeType == drive.FolderMime {
-			candidate := personalDeleteCandidate{node: n, path: full, root: w.p.state.LocalRoot}
-			if w.p.cleanEmptyPersonalFolder(n, full) && confirmPersonalDeleteClean(candidate) == nil {
-				clean[id] = candidate
-			}
-			continue
+		candidate := personalDeleteCandidate{node: n, path: full, root: w.p.state.LocalRoot}
+		if w.p.localFolderEmpty(n, full) && confirmPersonalDeleteClean(candidate) == nil {
+			clean[id] = candidate
 		}
-		// Fail closed for ordinary binary file Delete until the mutable
-		// post-enrollment-content race is protected by a verified durable
-		// local snapshot. A stale clean allowlist alone is not sufficient.
-		continue
 	}
 	onClose := func(info *callbackInfo) {
 		if info == nil || info.Identity == nil || info.IdentityLength == 0 ||

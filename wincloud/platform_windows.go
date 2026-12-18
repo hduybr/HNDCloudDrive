@@ -11,12 +11,12 @@ func supportsPersonalDrive(p Platform) bool { return p.Build >= 22000 }
 
 func CheckSupportedPlatform() error {
 	p, e := PlatformInfo()
-	if e != nil || !supportsPersonalDrive(p) {
+	if e != nil {
 		return errors.New("HND CloudDrive requires Windows 11 x64 Cloud Files (build 22000 or newer). Sync and setup were not started")
 	}
-	return nil
+	return platformPermission(p, checkDeleteProtection)
 }
 
 func ShowUnsupportedPlatform() {
-	setupMessage("HND CloudDrive requires Windows 11 x64 with Cloud Files. Setup and sync were stopped to protect local changes.", 0x30)
+	setupMessage("HND CloudDrive cần Windows 11 x64 và khả năng chặn xóa tệp. Ứng dụng đã dừng cài đặt và đồng bộ để bảo vệ dữ liệu.", 0x30)
 }

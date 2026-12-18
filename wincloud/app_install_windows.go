@@ -19,7 +19,7 @@ import (
 	"hnd/clouddrive/auth"
 )
 
-const AppVersion = "0.1.0-dev.56"
+const AppVersion = "0.1.0-dev.57"
 const installProduct = "HND CloudDrive Preview"
 
 type AppInstallation struct {

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"golang.org/x/sys/windows"
 	"hnd/clouddrive/journal"
 	"hnd/clouddrive/monitor"
 )
@@ -21,17 +22,34 @@ type CheckResult struct {
 	Platform                         Platform
 	Fetches                          int64
 	Hydration, LocalSave, StageDelay time.Duration
-	StagedBytes                      int64
+	StagedBytes, RestoredBytes       int64
+	SampleDir                        string
 }
 
 // Check runs an isolated synthetic CFAPI -> local edit -> notification ->
 // durable journal workflow. It never accesses a Google account.
-func Check() (result CheckResult, err error) {
+func Check() (CheckResult, error) { return checkLocal(false) }
+
+func checkLocal(keepSample bool) (result CheckResult, err error) {
 	result.Platform, err = PlatformInfo()
 	if err != nil {
 		return
 	}
-	dir, e := os.MkdirTemp("", "hnd-cloud-check-")
+	var base string
+	if keepSample {
+		local, e := os.UserCacheDir()
+		if e != nil {
+			return result, e
+		}
+		base = filepath.Join(local, "HNDCloudDrive-Samples")
+		if e = os.MkdirAll(base, 0700); e != nil {
+			return result, e
+		}
+		if e = privateDir(base); e != nil {
+			return result, e
+		}
+	}
+	dir, e := os.MkdirTemp(base, "hnd-cloud-check-")
 	if e != nil {
 		return result, e
 	}
@@ -50,7 +68,9 @@ func Check() (result CheckResult, err error) {
 			err = errors.Join(err, closeErr)
 			return
 		}
-		err = errors.Join(err, os.RemoveAll(dir))
+		if result.SampleDir == "" {
+			err = errors.Join(err, os.RemoveAll(dir))
+		}
 	}()
 	start := time.Now()
 	actual, e := os.ReadFile(fixture.File())
@@ -119,7 +139,7 @@ func Check() (result CheckResult, err error) {
 		if e == nil {
 			break
 		}
-		if i == 19 {
+		if i == 19 || !errors.Is(e, windows.ERROR_SHARING_VIOLATION) {
 			return result, e
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -165,5 +185,26 @@ func Check() (result CheckResult, err error) {
 		return result, errors.New("automatic snapshot did not survive reopen")
 	}
 	result.StagedBytes = job.Size
+	// Verify the content, not just the journal manifest. Restore only into
+	// a new file outside the sync root and never acknowledge the pending job.
+	target := filepath.Join(dir, "restored.txt")
+	if e = q.RestoreCopy(job, target); e != nil {
+		return result, e
+	}
+	restored, e := os.ReadFile(target)
+	if e != nil || !bytes.Equal(restored, modified) {
+		return result, errors.New("restored content mismatch")
+	}
+	pending, e = q.Pending()
+	if e != nil || len(pending) != 1 || pending[0] != job {
+		return result, errors.New("recovery changed pending job")
+	}
+	result.RestoredBytes = int64(len(restored))
+	if keepSample {
+		if e = q.RestoreCopy(job, filepath.Join(root, "HND-restored.txt")); e != nil {
+			return result, e
+		}
+		result.SampleDir = root
+	}
 	return result, nil
 }

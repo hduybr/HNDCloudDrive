@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased · 0.1.0-dev.56
+## Unreleased · 0.1.0-dev.57
+
+- Add a credential-free local demo on a temporary X: and a separate safety report in Vietnamese.
+- Require an isolated delete test before enabling personal sync on supported systems. Keep the Windows 10 block and all four failing reproductions.
+- Recover a selected journal version without overwriting an existing file or acknowledging a pending upload. Snapshot Windows file identities before comparing paths.
+- Index nonempty folders once during delete enrollment and skip ineligible files before resolving paths. Release newly registered empty roots when initialization fails.
+- Record the [Windows validation results](docs/validation.md). No installer is published.
+
+## 0.1.0-dev.56
 
 Initial source preview prepared from a local dev.55 snapshot. No signed release has been issued.
 

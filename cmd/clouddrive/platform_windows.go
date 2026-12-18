@@ -7,7 +7,7 @@ func diagnosticOrRemoval(args []string) bool {
 		return false
 	}
 	switch args[1] {
-	case "--version", "--native-check", "--about", "--uninstall-preview":
+	case "--version", "--native-check", "--local-check", "--local-check-ui", "--local-demo", "--local-demo-test", "--about", "--uninstall-preview":
 		return true
 	}
 	return false
