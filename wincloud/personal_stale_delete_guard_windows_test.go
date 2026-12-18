@@ -36,10 +36,10 @@ func TestPersonalDeleteAfterSameSizeLocalEditPreservesUserData(t *testing.T) {
 	if err = os.WriteFile(full, data, 0600); err != nil {
 		t.Fatalf("could not make local modified CFAPI placeholder: %v", err)
 	}
-	if info, err := p.inspect(full, original, false); err == nil && !info.dirty {
-		t.Fatalf("local edit was not marked Cloud Files dirty: %+v", info)
+	if info, err := p.inspect(full, original, false); err != nil || !info.dirty {
+		t.Fatalf("local edit was not verified dirty: %+v err=%v", info, err)
 	}
-	accepted, err := runExternalRenameDelete(t, full, "delete")
+	accepted, err := runObservedGuardedMutation(t, p, full, "delete")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestPersonalCleanBinaryDeleteFailsClosedUntilDurableSnapshotSafe(t *testing
 	if err = ConfigurePersonalVaultDelete(w); err != nil {
 		t.Fatal(err)
 	}
-	accepted, err := runExternalRenameDelete(t, full, "delete")
+	accepted, err := runObservedGuardedMutation(t, p, full, "delete")
 	if err != nil {
 		t.Fatal(err)
 	}

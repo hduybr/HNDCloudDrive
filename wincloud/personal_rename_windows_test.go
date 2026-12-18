@@ -30,7 +30,7 @@ func TestBoundGoogleRootAllowsExplorerRenameButStillDeniesUnjournaledDelete(t *t
 	if _, e = os.Lstat(old); !errors.Is(e, os.ErrNotExist) {
 		t.Fatal("stale original path remains")
 	}
-	_, e = runExternalRenameDelete(t, changed, "delete")
+	_, e = runObservedGuardedMutation(t, p, changed, "delete")
 	if e != nil {
 		t.Fatal(e)
 	}

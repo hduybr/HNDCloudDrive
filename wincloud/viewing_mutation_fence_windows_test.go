@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"time"
 	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"hnd/clouddrive/drive"
 )
 
@@ -48,22 +50,104 @@ func isolatedCFAPIMutationDocument(t *testing.T, name string) (*dynamicProjectio
 
 func runExternalRenameDelete(t *testing.T, path, action string) (bool, error) {
 	t.Helper()
+	// Only fixed, generated names; keep TempDir's path out of CMD grammar.
+	name := filepath.Base(path)
+	if !filepath.IsAbs(path) || len(filepath.VolumeName(path)) != 2 ||
+		(name != "original.txt" && name != "changed.txt") {
+		return false, errors.New("unsupported isolated fixture path")
+	}
+	system, err := windows.GetSystemDirectory()
+	if err != nil {
+		return false, fmt.Errorf("find system command: %w", err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Second)
 	defer cancel()
+	exe := filepath.Join(system, "cmd.exe")
 	var cmd *exec.Cmd
 	switch action {
 	case "rename":
-		cmd = exec.CommandContext(ctx, "cmd.exe", "/d", "/c", "ren", path, "changed.txt")
+		cmd = exec.CommandContext(ctx, exe, "/d", "/c", "ren", name, "changed.txt")
 	case "delete":
-		cmd = exec.CommandContext(ctx, "cmd.exe", "/d", "/c", "del", "/f", "/q", path)
+		cmd = exec.CommandContext(ctx, exe, "/d", "/c", "del", "/f", "/q", name)
 	default:
-		t.Fatalf("unsupported isolated shell action: %q", action)
+		return false, fmt.Errorf("unsupported isolated shell action: %q", action)
 	}
-	_, e := cmd.CombinedOutput()
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return false, errors.New("Windows Shell operation hung waiting for Cloud Files callback")
+	cmd.Dir = filepath.Dir(path)
+	_, err = cmd.CombinedOutput()
+	return classifyExternalMutation(ctx.Err(), err)
+}
+
+func classifyExternalMutation(contextErr, runErr error) (bool, error) {
+	if contextErr != nil {
+		return false, fmt.Errorf("Windows shell operation did not complete: %w", contextErr)
 	}
-	return e == nil, nil
+	if runErr == nil {
+		return true, nil
+	}
+	var exitErr *exec.ExitError
+	if errors.As(runErr, &exitErr) {
+		// A completed rejection is an observation, not proof of a refusal.
+		return false, nil
+	}
+	return false, fmt.Errorf("Windows shell operation could not run: %w", runErr)
+}
+
+// Operations run serially in an isolated test root. A callback from a
+// previous attempt is not sufficient evidence for the current attempt.
+func runObservedGuardedMutation(t *testing.T, p *dynamicProjection, path, action string) (bool, error) {
+	t.Helper()
+	before := p.fs.provider.deniedChanges.Load()
+	accepted, err := runExternalRenameDelete(t, path, action)
+	if err != nil {
+		return false, err
+	}
+	if err := p.fs.FetchError(); err != nil {
+		return accepted, fmt.Errorf("%s acknowledgement failed: %w", action, err)
+	}
+	if p.fs.provider.deniedChanges.Load() <= before {
+		return accepted, fmt.Errorf("%s did not reach the fixture guard callback", action)
+	}
+	return accepted, nil
+}
+
+func TestExternalMutationProcessClassification(t *testing.T) {
+	launch := &os.PathError{Op: "fork/exec", Path: "fixture-cmd.exe", Err: os.ErrNotExist}
+	if ran, err := classifyExternalMutation(nil, launch); ran || !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("launch failure lost: ran=%t err=%v", ran, err)
+	}
+	if ran, err := classifyExternalMutation(context.DeadlineExceeded, &exec.ExitError{}); ran || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("timeout mistaken for a refusal: ran=%t err=%v", ran, err)
+	}
+	if ran, err := classifyExternalMutation(nil, &exec.ExitError{}); ran || err != nil {
+		t.Fatalf("completed nonzero exit misclassified: ran=%t err=%v", ran, err)
+	}
+	if ran, err := classifyExternalMutation(nil, nil); !ran || err != nil {
+		t.Fatalf("ordinary success misclassified: ran=%t err=%v", ran, err)
+	}
+}
+
+func TestExternalMutationHarnessUsesGeneratedWritableControl(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "fixture root with spaces")
+	if err := os.Mkdir(root, 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "original.txt")
+	if err := os.WriteFile(path, []byte("generated harness control"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if ran, err := runExternalRenameDelete(t, path, "rename"); !ran || err != nil {
+		t.Fatalf("control rename failed: ran=%t err=%v", ran, err)
+	}
+	path = filepath.Join(root, "changed.txt")
+	if got, err := os.ReadFile(path); err != nil || string(got) != "generated harness control" {
+		t.Fatalf("control rename changed bytes or file missing: %v", err)
+	}
+	if ran, err := runExternalRenameDelete(t, path, "delete"); !ran || err != nil {
+		t.Fatalf("control delete failed: ran=%t err=%v", ran, err)
+	}
+	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("control not actually deleted: %v", err)
+	}
 }
 
 func TestCloudFilesGuardDeniesExternalDeleteAndRenameWithoutExplorerHang(t *testing.T) {
@@ -80,7 +164,7 @@ func TestCloudFilesGuardDeniesExternalDeleteAndRenameWithoutExplorerHang(t *test
 		t.Fatal("personal root mutation guard not installed")
 	}
 	for _, action := range []string{"rename", "delete"} {
-		accepted, e := runExternalRenameDelete(t, full, action)
+		accepted, e := runObservedGuardedMutation(t, p, full, action)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -92,12 +176,6 @@ func TestCloudFilesGuardDeniesExternalDeleteAndRenameWithoutExplorerHang(t *test
 
 			t.Fatalf("personal file missing after refusing %s: %v", action, e)
 		}
-	}
-	if got := p.fs.provider.deniedChanges.Load(); got < 2 {
-		t.Fatalf("Windows did not reach both guard callbacks: %d", got)
-	}
-	if e := p.fs.FetchError(); e != nil {
-		t.Fatalf("CfExecute acknowledgement failed: %v", e)
 	}
 }
 
