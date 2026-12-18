@@ -31,7 +31,7 @@ func demoNotice(text string, flags uintptr) uintptr {
 
 // ShowPreviewAbout describes the public sample without suggesting account access.
 func ShowPreviewAbout() {
-	demoNotice("HND CloudDrive Preview · Local sample only\n\nChỉ dùng tệp mẫu trên ổ X:. Không đăng nhập hay đồng bộ Google Drive.\n\nThis preview uses generated files on X:. Google sign-in and sync are unavailable.", 0x40)
+	demoNotice("Google Drive · Read-only metadata / Chỉ xem thông tin tệp\nX: · Local sample only / Chỉ dùng tệp mẫu", 0x40)
 }
 
 // Show only the finished sample. The data directory survives closing the UI.

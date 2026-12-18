@@ -21,10 +21,11 @@ OutputBaseFilename=HNDCloudDrive-Preview-{#Version}-win-x64-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
+AppMutex=Local\HNDCloudDriveMetadataViewer
 RestartApplications=no
 
 [Messages]
-ReadyLabel1=Install HND CloudDrive Preview for this user. It opens a temporary X: drive with sample files only. Google sign-in and sync are disabled.
+ReadyLabel1=Install HND CloudDrive Preview for this user. View Drive metadata with your own Google Desktop OAuth JSON, or try X: with sample files. No personal sync.
 FinishedHeadingLabel=HND CloudDrive Preview is ready
 
 [Files]
@@ -38,4 +39,9 @@ Source: "QuickStart.txt"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{userprograms}\HND CloudDrive Preview"; Filename: "{app}\HNDCloudDrive-Preview.exe"; WorkingDir: "{app}"
 
 [Run]
-Filename: "{app}\HNDCloudDrive-Preview.exe"; Description: "Open the X: sample drive"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\HNDCloudDrive-Preview.exe"; Description: "Open HND CloudDrive Preview"; Flags: postinstall nowait skipifsilent
+
+[UninstallDelete]
+Type: files; Name: "{localappdata}\HNDCloudDrive-Preview\metadata.dpapi"
+Type: files; Name: "{localappdata}\HNDCloudDrive-Preview\desktop.dpapi"
+Type: dirifempty; Name: "{localappdata}\HNDCloudDrive-Preview"

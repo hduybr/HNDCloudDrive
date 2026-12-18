@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.61 · Google Drive metadata viewer
+
+- Sign in with a local Desktop OAuth configuration. View account storage and browse My Drive folders with metadata-only permission.
+- Restore an encrypted session on reopen. Forget the viewer's copies without touching the developer client or original JSON.
+- Restrict Drive requests to account and listing reads. No personal Z: mount, downloads, uploads or sync. Keep the X: sample separate.
+
 ## 0.1.0-dev.60 · Windows sample preview
 
 - Add a per-user x64 installer with a Start shortcut and Windows uninstall entry. The preview executable opens the generated X: sample directly and rejects account, setup and sync commands.

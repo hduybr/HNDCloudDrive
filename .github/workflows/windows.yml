@@ -38,10 +38,12 @@ jobs:
       - run: go vet ./...
       - name: Test local components
         run: go test -count=1 -timeout=180s ./auth ./cmd/... ./drive ./journal ./monitor ./syncengine
-      - name: Compile native tests and run isolated demo recovery checks
-        run: go test -count=1 -timeout=120s -run '^TestDemo' ./wincloud
+      - name: Compile native tests and test the viewer and sample recovery
+        run: go test -count=1 -timeout=120s -run '^Test(Demo|Viewer)' ./wincloud
       - name: Build GUI
         run: go build -trimpath -ldflags="-H=windowsgui" -o "$env:RUNNER_TEMP\HNDCloudDrive.exe" ./cmd/clouddrive
+      - name: Build isolated public preview
+        run: go build -trimpath -ldflags="-H=windowsgui" -o "$env:RUNNER_TEMP\HNDCloudDrive-Preview.exe" ./cmd/preview
       - name: Check known Go advisories
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: Run full suite including Cloud Files on manual dispatch

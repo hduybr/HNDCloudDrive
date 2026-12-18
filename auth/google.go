@@ -17,8 +17,10 @@ import (
 	"golang.org/x/oauth2"
 )
 
+const MetadataScope = "https://www.googleapis.com/auth/drive.metadata.readonly"
 const DriveScope = "https://www.googleapis.com/auth/drive"
 
+var ErrViewerScope = errors.New("only Drive read-only metadata access is allowed")
 var ErrReauthorize = errors.New("Google authorization revoked or expired; reconnect account")
 var ErrNoSession = errors.New("no saved Google session")
 
@@ -34,6 +36,10 @@ func ReadDesktopConfig(path string) (oauth2.Config, error) {
 	if err != nil {
 		return oauth2.Config{}, errors.New("cannot read local OAuth desktop client configuration")
 	}
+	return parseDesktopConfig(b)
+}
+
+func parseDesktopConfig(b []byte) (oauth2.Config, error) {
 	var cfg struct {
 		Installed struct {
 			ID     string `json:"client_id"`
@@ -160,7 +166,12 @@ func authorizeWithTokenOptions(ctx context.Context, cfg oauth2.Config, openBrows
 		if t.RefreshToken == "" || t.AccessToken == "" {
 			return errors.New("Google did not return a persistent offline session")
 		}
-		if scopes, ok := t.Extra("scope").(string); ok && !hasScope(scopes, DriveScope) {
+		scopes, ok := t.Extra("scope").(string)
+		if len(cfg.Scopes) == 1 && cfg.Scopes[0] == MetadataScope {
+			if !ok || strings.TrimSpace(scopes) != MetadataScope {
+				return ErrViewerScope
+			}
+		} else if ok && !hasScope(scopes, DriveScope) {
 			return errors.New("Google Drive access was not granted")
 		}
 		return accept(t)
@@ -195,10 +206,11 @@ func Session(ctx context.Context, cfg oauth2.Config, store Store) (oauth2.TokenS
 	if t.RefreshToken == "" {
 		return nil, ErrReauthorize
 	}
-	return &persistentSource{source: cfg.TokenSource(ctx, t), store: store, saved: *t}, nil
+	return &persistentSource{source: cfg.TokenSource(ctx, t), store: store, saved: *t, viewer: len(cfg.Scopes) == 1 && cfg.Scopes[0] == MetadataScope}, nil
 }
 
 type persistentSource struct {
+	viewer bool
 	mu     sync.Mutex
 	source oauth2.TokenSource
 	store  Store
@@ -214,6 +226,9 @@ func (s *persistentSource) Token() (*oauth2.Token, error) {
 	}
 	if t.RefreshToken == "" {
 		return nil, ErrReauthorize
+	}
+	if scopes, ok := t.Extra("scope").(string); s.viewer && ok && strings.TrimSpace(scopes) != MetadataScope {
+		return nil, ErrViewerScope
 	}
 	if t.AccessToken != s.saved.AccessToken || t.RefreshToken != s.saved.RefreshToken || !t.Expiry.Equal(s.saved.Expiry) || t.TokenType != s.saved.TokenType {
 		if err := s.store.Save(t); err != nil {

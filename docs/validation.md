@@ -1,5 +1,11 @@
 # Validation record · 2026-12-18
 
+## Metadata viewer · 0.1.0-dev.61
+
+A real Google Desktop OAuth flow completed on Windows 10 Pro 21H1 x64. The app obtained quota and a nonempty My Drive listing. Two fresh processes restored the saved session and fetched both again without interactive login. No account identifiers, filenames, credentials or callback URLs are included in this report. This verifies one configured account. It does not establish public OAuth approval, token lifetime, Windows 11 compatibility or full sync safety.
+
+The full suite with seed 6118 returned 179 passes and the same four native delete failures across eight packages. New tests cover metadata-only consent, encrypted local storage and forgetting, request restrictions, paged listings, quota and Windows picker layout. Folder paging and permission mismatch tests use synthetic responses. See [viewer setup and privacy](viewer.md).
+
 ## Windows sample installer · 0.1.0-dev.60
 
 The installer contains the sample executable built from `./cmd/preview`, instructions, notices and license files. The developer client is excluded. The preview entry point accepts no arguments for normal use, `--about` for program information and `--self-test` for a local mounting check. Other arguments return exit code 2.

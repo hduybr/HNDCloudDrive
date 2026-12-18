@@ -22,6 +22,10 @@ A Windows Cloud Files placeholder carries identity and metadata. Its presence in
 
 ## Google access
 
+The public dev.61 viewer uses only Drive metadata read access and a separate DPAPI store. It can only request the account overview and file listings. The local sample and the Google viewer are independent. See [viewer setup and privacy](viewer.md).
+
+### Developer client only
+
 Build and local tests require no Google account. For future integration tests use a separate Windows user and a disposable Google account with only synthetic files. Prepare a Google Cloud project with the Drive API enabled, configure a consent screen with a test user and create a Desktop OAuth client. Keep the downloaded client JSON outside the repository. Interactive preview setup can select the existing JSON. Never commit or distribute it.
 
 The client requests the full `https://www.googleapis.com/auth/drive` scope. This allows broad access, including writes, across the authorized account. The current design enumerates existing My Drive contents. Reducing scope would require rethinking how those files are discovered. Public OAuth verification remains open.

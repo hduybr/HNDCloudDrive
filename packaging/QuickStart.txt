@@ -1,6 +1,24 @@
-HND CloudDrive Preview   |   Windows x64   |   Local sample only
+HND CloudDrive Preview   |   Windows x64   |   0.1.0-dev.61
 
-Open HND CloudDrive Preview from Start. Leave X: free.
+Choose Sign in for a real Google account. On first use, select the Desktop
+OAuth client JSON for a trusted Google Cloud project with Drive API enabled.
+The account must be allowed by that project. Consent in your system browser
+to read Drive metadata only. The app displays quota and a folder listing.
+Double-click a folder to navigate. Double-click a file to see its details.
+Forget removes this PC's encrypted configuration and session. To revoke
+Google access separately, visit https://myaccount.google.com/connections.
+The X: sample is independent. Never put personal data on X:.
+
+Đăng nhập Google để xem dung lượng và danh sách tệp thật. Lần đầu chọn
+tệp JSON OAuth Desktop của dự án Google Cloud tin cậy đã bật Drive API.
+Tài khoản phải được dự án cho phép. Chỉ đồng ý xem thông tin tệp.
+Nhấp đúp thư mục để duyệt hoặc tệp để xem chi tiết. Quên phiên xóa
+cấu hình và phiên đã mã hóa trên máy này. Không gửi tệp JSON cho người khác.
+Không tải nội dung tệp, ghi, xóa hoặc đồng bộ Drive. Ổ X: chỉ dùng tệp mẫu.
+
+https://github.com/hduybr/HNDCloudDrive/blob/main/docs/viewer.md
+
+Choose Sample. Leave X: free.
 Edit X:\HND-test.txt, save, close the editor and press OK.
 Compare the newest text copy in History with your edit.
 Cancel closes X: without opening History. Only HND-test.txt is tracked.
@@ -9,7 +27,7 @@ Only use sample data. A file deleted before capture may be lost.
 Up to 64 versions per session, 1 MiB each. No Google connection or sync.
 Uninstall from Settings > Apps. Your sample history stays on disk.
 
-Mở HND CloudDrive Preview từ Start. Ổ X: cần còn trống.
+Chọn Thử ổ X:. Ổ X: cần còn trống.
 Sửa X:\HND-test.txt, lưu, đóng trình soạn thảo và nhấn OK.
 So sánh bản mới nhất trong History với nội dung vừa sửa.
 Cancel đóng ổ X: và giữ lịch sử. Chỉ HND-test.txt được theo dõi.
