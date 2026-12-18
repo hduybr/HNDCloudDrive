@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased · 0.1.0-dev.57
+## Unreleased · 0.1.0-dev.58
+
+- Save verified versions of the tracked demo document outside X: while its dialog is open. OK opens History and closes the drive.
+- Capture a final save during normal shutdown and reject hard-linked inputs. Limit the local trial to 64 versions including the initial one, up to 1 MiB each.
+- Add five Windows tests and document same-length recovery after deletion. Keep personal sync blocked on Windows 10.
+
+## 0.1.0-dev.57
 
 - Add a credential-free local demo on a temporary X: and a separate safety report in Vietnamese.
 - Require an isolated delete test before enabling personal sync on supported systems. Keep the Windows 10 block and all four failing reproductions.

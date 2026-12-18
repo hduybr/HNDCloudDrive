@@ -87,6 +87,16 @@ func New(root string, q *journal.Journal, tracks []Track) (*Monitor, error) {
 
 func (m *Monitor) Close() error { return m.w.Close() }
 
+// Checkpoint closes the gap between the last save and watcher shutdown.
+// Call only after Run has returned. Use the enrolled name, never a caller path.
+func (m *Monitor) Checkpoint(name string) error {
+	tr, ok := m.tracks[strings.ToLower(name)]
+	if !ok {
+		return ErrUnsafeFile
+	}
+	return m.stage(tr)
+}
+
 func (m *Monitor) stage(tr Track) error {
 	f, err := openStable(filepath.Join(m.root, tr.Name))
 	if err != nil {
@@ -235,6 +245,13 @@ func openStable(path string) (*os.File, error) {
 			syscall.CloseHandle(h)
 		}
 	}()
+	var meta syscall.ByHandleFileInformation
+	if err := syscall.GetFileInformationByHandle(h, &meta); err != nil {
+		return nil, err
+	}
+	if meta.NumberOfLinks != 1 {
+		return nil, ErrUnsafeFile
+	}
 	var info struct{ Attributes, Tag uint32 }
 	r, _, e := getAttributesTag.Call(uintptr(h), 9, uintptr(unsafe.Pointer(&info)), unsafe.Sizeof(info))
 	if r == 0 {

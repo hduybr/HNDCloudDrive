@@ -4,7 +4,7 @@
 
 HND CloudDrive is an experimental Google Drive client for Windows 11 x64, written in Go. It uses the Windows Cloud Files API to show files in Explorer. The goal is to let people keep working on cached documents during network outages and make pending changes recoverable.
 
-> **Developer preview 0.1.0-dev.57.** Use generated data in a disposable Windows profile. Four deletion safeguards failed on a Windows 10 test machine. Setup and sync now refuse that platform. Windows 11 acceptance is still pending. Keep independent backups and do not connect an everyday Drive account.
+> **Developer preview 0.1.0-dev.58.** Use generated data in a disposable Windows profile. Four deletion safeguards failed on a Windows 10 test machine. Setup and sync now refuse that platform. Windows 11 acceptance is still pending. Keep independent backups and do not connect an everyday Drive account.
 
 ## What is implemented
 
@@ -38,10 +38,18 @@ To explore the offline components first, run `go test -count=1 ./drive ./journal
 
 Run these commands separately in PowerShell after building. The demo is also available on the Windows 10 test host where personal sync is blocked.
 
-- `./bin/HNDCloudDrive.exe --local-demo` opens a temporary X: alias for a generated offline save and a verified recovery copy. Close the dialog to unmap X:. Each run keeps its own folder in `%LOCALAPPDATA%\HNDCloudDrive-Samples`. An occupied X: is left alone. Further edits are not backed up or synchronized.
+- `./bin/HNDCloudDrive.exe --local-demo` opens a temporary X: alias for a generated offline save and a verified recovery copy. Close the dialog to unmap X:. Each run keeps its own folder in `%LOCALAPPDATA%\HNDCloudDrive-Samples`. An occupied X: is left alone. While the dialog is open, only edits to `X:\HND-test.txt` are tracked. OK opens the session's History folder. Cancel closes the demo without opening History.
 - `./bin/HNDCloudDrive.exe --local-demo-test` verifies both files through X: and disconnects without a dialog.
 - `./bin/HNDCloudDrive.exe --local-check` checks native reads, staged writes, recovery and the delete veto. A nonzero exit blocks acceptance. Add `-ui` to display the report in Vietnamese.
 - `./bin/HNDCloudDrive.exe --native-check` tests only reads, save and journal recovery. A successful result alone does not establish delete safety.
+
+### Try a local recovery
+
+1. Start the interactive demo. Change a few letters in `HND-test.txt` without changing the file length. Save and close the editor.
+2. Press OK. Open the new text copy in History and compare it with your edit. The history folder sits beside the mapped folder and survives unmounting.
+3. To test removal, use **only generated data**. Wait for a matching history copy before deleting the sample. Earlier copies are never replaced. Up to 64 versions including the starting copy, 1 MiB per version, are supported in each demo session.
+
+An edit deleted before capture may still be lost. This demo exercises local recovery. It does not enable Google sync or fix the Windows 10 deletion bug.
 
 ## Before connecting to Google
 

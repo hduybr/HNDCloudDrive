@@ -1,18 +1,24 @@
 # Validation record · 2026-12-18
 
-Developer preview 0.1.0-dev.57. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
+Developer preview 0.1.0-dev.58. Windows 10 Pro 21H1 build 19043.1237, Cloud Files 19041.1081 integration 800, amd64, NTFS. This is a compatibility result on an older platform. Windows 11 desktop acceptance remains open.
 
 | Check | Result |
 | --- | --- |
 | Go 1.27.5 module verification, vet and Windows GUI compile | Passed |
 | Staticcheck v0.8.2 correctness, simplification and unused checks | Passed with `-checks "SA*,S*,U*,-ST*"`. Style rules excluded. |
 | govulncheck v1.11.0 after Go and dependency updates | No known findings reported in this scan |
-| Local suite, seven packages | 162 passed, 4 failed, 0 skipped (top-level tests) |
+| Local suite, seven packages | 167 passed, 4 failed, 0 skipped (top-level tests) |
 | Local trial | Installed the GUI separately for one Windows user and exercised both shortcuts. No production installer, live Google account or upload. |
 | Demo | Five automated X: mounts and removals passed. Read both files in the interactive demo, confirmed identical SHA-256, then closed the dialog and verified X: was gone. |
 | Recovery | Reopened the journal and restored 27 bytes to a new file without consuming the pending job. Tests cover corruption, existing destinations, stale jobs and changed file identity. |
 
-Two shuffled runs (seeds 1218 and 1718) on this host produced the same four failures. The dev.57 local build was stamped 2026-12-18 17:35:10 UTC+07. The earlier dev.56 suite contained 161 top-level cases. No failing tests were removed.
+Build dev.58 was stamped 2026-12-18 17:47:12 UTC+07. The previous dev.57 suite contained 166 top-level tests. All four failures remain visible.
+
+## Local history on Windows 10
+
+The installed interactive demo was tested with a generated 27-byte replacement, deliberately the same length as the original. The tester waited for the second history file, checked its SHA-256, removed the generated source, closed X: and verified the copy again. The copy remained intact after unmount. This checks recovery **after capture**. A save immediately followed by deletion before capture is still at risk.
+
+Five new tests cover same-length edits followed by deletion, an immediate close, unrelated file exclusion, oversized edits and hard links. Repeat with `go test -count=5 -run '^TestDemo' ./wincloud`. Do not use real credentials or personal files.
 
 ## Delete safety
 

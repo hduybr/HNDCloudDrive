@@ -17,14 +17,15 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func demoNotice(text string, flags uintptr) {
+func demoNotice(text string, flags uintptr) uintptr {
 	if stamp, err := NormalizeBuildStamp(BuildStamp); err == nil {
 		text += "\n\nNgày giờ build: " + stamp
 	}
 	msg, title := trayUTF(text), trayUTF("HND CloudDrive · "+AppVersion+" · "+AppAuthor)
-	trayUser.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), flags)
+	choice, _, _ := trayUser.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), flags)
 	runtime.KeepAlive(msg)
 	runtime.KeepAlive(title)
+	return choice
 }
 
 // Show only the finished sample. The data directory survives closing the UI.
@@ -33,7 +34,7 @@ func RunLocalDemo(interactive bool) (err error) {
 	if interactive {
 		defer func() {
 			if err != nil {
-				demoNotice("Không mở hoặc đóng được ổ thử X:. Hãy kiểm tra ổ X: có đang được sử dụng không. Dữ liệu mẫu được giữ trong %LOCALAPPDATA%\\HNDCloudDrive-Samples.", 0x30)
+				demoNotice("Không thể hoàn tất phiên thử. Kiểm tra ổ X:, dung lượng và giới hạn lưu phiên bản. Một số thay đổi có thể chưa được lưu. Dữ liệu mẫu được giữ trong %LOCALAPPDATA%\\HNDCloudDrive-Samples.", 0x30)
 			}
 		}()
 	}
@@ -90,6 +91,11 @@ func RunLocalDemo(interactive bool) (err error) {
 		}
 	}
 	if interactive {
+		history, e := startDemoHistory(root)
+		if e != nil {
+			return e
+		}
+		defer func() { err = errors.Join(err, history.stop()) }()
 		dir, e := windows.GetWindowsDirectory()
 		if e != nil {
 			return e
@@ -99,7 +105,17 @@ func RunLocalDemo(interactive bool) (err error) {
 			return e
 		}
 		_ = open.Process.Release()
-		demoNotice("Đã mở ổ X: với tệp mẫu và bản khôi phục giống hệt nhau.\n\nChỉ dùng dữ liệu mẫu. Ổ này không kết nối Google, không tự sao lưu các thay đổi tiếp theo.\n\nNhấn OK để đóng ổ X:. Thư mục thử vẫn được giữ tại\n"+root, 0x40)
+		choice := demoNotice("Hãy sửa và lưu X:\\HND-test.txt. Ứng dụng chỉ theo dõi tệp mẫu này khi cửa sổ đang mở.\n\nBản lưu mới xuất hiện trong thư mục History sau khi tệp đóng. Kiểm tra bản lưu trước khi thử xóa. Tối đa 1 MiB mỗi tệp và 64 phiên bản, kể cả bản đầu.\n\nKhông kết nối Google. Không dùng dữ liệu thật. Nhấn OK để mở lịch sử và đóng ổ X:. Nhấn Cancel để chỉ đóng ổ.\n\nLịch sử lưu tại\n"+history.folder, 0x41)
+		if choice == 1 {
+			if e = privateDir(history.folder); e != nil {
+				return e
+			}
+			view := exec.Command(filepath.Join(dir, "explorer.exe"), history.folder)
+			if e = view.Start(); e != nil {
+				return e
+			}
+			_ = view.Process.Release()
+		}
 	} else {
 		fmt.Printf("X: verified two sample files, %d bytes each. No Google connection.\n", r.RestoredBytes)
 	}
