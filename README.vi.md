@@ -4,9 +4,15 @@
 
 HND CloudDrive đưa Google Drive vào File Explorer trên Windows 11 x64. Mục tiêu là mở nhanh tài liệu đã lưu cục bộ, tiếp tục làm việc khi mất mạng và giữ lại những thay đổi chưa được máy chủ xác nhận.
 
-**Bản thử nghiệm 0.1.0-dev.59 chỉ dành cho phát triển.** Bốn kiểm thử chặn xóa thất bại trên Windows 10. Bản này chặn cài đặt và đồng bộ trên nền tảng đó. Chưa nghiệm thu trên Windows 11. Hãy dùng hồ sơ Windows riêng và dữ liệu mẫu, giữ bản sao độc lập của tài liệu quan trọng.
+## [Tải bộ cài dùng thử cho Windows x64 (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.60/HNDCloudDrive-Preview-0.1.0-dev.60-win-x64-Setup.exe)
 
-## Dùng thử cục bộ
+[Ghi chú phát hành và mã SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.60) · [Gửi góp ý](https://github.com/hduybr/HNDCloudDrive/issues/new)
+
+Chạy bộ cài, mở **HND CloudDrive Preview** từ Start. Để trống ký tự ổ X:. Sửa tệp mẫu `X:\HND-test.txt`, lưu, đóng trình soạn thảo rồi nhấn **OK** để xem bản lưu trong History. Gỡ tại Cài đặt → Ứng dụng. Máy vẫn giữ lịch sử các phiên thử.
+
+> **0.1.0-dev.60 chỉ dùng tệp mẫu.** Bộ cài chưa ký số. Hãy giữ nguyên tính năng bảo vệ của Windows. Bản cài không có đăng nhập Google, đồng bộ cá nhân hoặc ổ Z:. Đã thử trên Windows 10 Pro 21H1 x64 với NTFS và Cloud Files. Bốn kiểm thử chặn xóa vẫn thất bại trên máy này. Chưa nghiệm thu trên Windows 11. Không đưa tài liệu thật vào ổ mẫu.
+
+## Lệnh kiểm thử cho bản tự biên dịch từ mã nguồn
 
 Bản này có hai chế độ tách biệt với ổ cá nhân. Sau khi biên dịch, chạy từng lệnh từ PowerShell.
 
@@ -26,7 +32,7 @@ Không cần cấu hình OAuth cho các lệnh trên. Việc mở được ổ m
 
 Tệp bị xóa ngay khi chưa kịp lưu phiên bản vẫn có thể mất thay đổi. Bản này chưa sửa được lỗi chặn xóa của Windows 10.
 
-## Phạm vi hiện tại
+## Tính năng của bản dành cho lập trình viên
 
 - Ổ chính ưu tiên Z:. Thanh dung lượng của Explorer phản ánh ổ đĩa cục bộ. Hạn mức Google được tính riêng.
 - Tệp đã có trong bộ nhớ đệm có thể mở ngoại tuyến. Tệp chưa tải cần mạng.

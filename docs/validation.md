@@ -6,6 +6,8 @@ The installer contains the sample executable built from `./cmd/preview`, instruc
 
 On Windows 10 Pro 21H1, the full suite with shuffle seed 6018 returned 174 passes and the same four delete failures in eight packages. Both new entry point tests passed. A per-user install, Start shortcut target, file hash, sample self-test, rejection of setup and login, and uninstall were checked on this laptop. This does not establish Windows 11 compatibility or safe personal sync.
 
+The [published installer](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.60) was downloaded without GitHub authentication (HTTP 200, 6,207,992 bytes). Its SHA-256 matched the locally tested build and the published checksum. After installation the Start shortcut opened X:, a second invocation refused to displace it, and the final 27-byte edit matched the history copy by SHA-256 after closing X:. Uninstall of the same installer was tested separately and preserved the generated history.
+
 To build the sample installer from source, use Go 1.27.5 and Inno Setup 6 on Windows x64. From the repository root, run `./packaging/build-preview.ps1` with the optional `-Compiler` path to ISCC.exe. The script tests the sample, builds the GUI and writes the installer and SHA256SUMS.txt under dist. The build embeds local build time. Checksums apply to a specific download.
 
 ## Developer preview · 0.1.0-dev.59

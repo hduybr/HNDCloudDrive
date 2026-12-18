@@ -4,9 +4,15 @@
 
 HND CloudDrive is an experimental Google Drive client for Windows 11 x64, written in Go. It uses the Windows Cloud Files API to show files in Explorer. The goal is to let people keep working on cached documents during network outages and make pending changes recoverable.
 
-> **Developer preview 0.1.0-dev.59.** Use generated data in a disposable Windows profile. Four deletion safeguards failed on a Windows 10 test machine. Setup and sync now refuse that platform. Windows 11 acceptance is still pending. Keep independent backups and do not connect an everyday Drive account.
+## [Download the Windows x64 sample installer (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.60/HNDCloudDrive-Preview-0.1.0-dev.60-win-x64-Setup.exe)
 
-## What is implemented
+[Release notes and SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.60) · [Give feedback](https://github.com/hduybr/HNDCloudDrive/issues/new)
+
+Open **HND CloudDrive Preview** from Start. Edit the generated `X:\HND-test.txt`, save and close the editor, then press **OK** to see your copy in History. Leave X: free. To uninstall, use Settings → Apps. The sample history stays on disk.
+
+> **0.1.0-dev.60 · Sample files only.** The installer is unsigned. No Google sign-in, personal sync or Z: drive is available in this build. Tested on Windows 10 Pro 21H1 x64 with NTFS and Cloud Files. Four delete safeguards failed on that host and Windows 11 acceptance is pending. Never use real documents. Keep Windows protection enabled.
+
+## Developer client features (source build only)
 
 | Area | Current behavior |
 | --- | --- |
@@ -34,7 +40,7 @@ The native tests register temporary sync roots and exercise real filesystem oper
 
 To explore the offline components first, run `go test -count=1 ./drive ./journal`. For a reproducible workload, see [measurements](docs/validation.md#idle-catalog-work).
 
-## Local trial without Google credentials
+## Developer client commands for local testing
 
 Run these commands separately in PowerShell after building. The demo is also available on the Windows 10 test host where personal sync is blocked.
 
@@ -55,7 +61,7 @@ An edit deleted before capture may still be lost. This demo exercises local reco
 
 ## Before connecting to Google
 
-Read [the data flow and consent guide](docs/design.md#google-access) and [the release checklist](docs/validation.md#release-checklist). This repository contains source and synthetic tests. It ships no credentials, signed installer or private test fixtures.
+Read [the data flow and consent guide](docs/design.md#google-access) and [the release checklist](docs/validation.md#release-checklist). The installer is built from `./cmd/preview` and excludes the full developer client. [Build instructions and test results](docs/validation.md).
 
 ## How to help
 
