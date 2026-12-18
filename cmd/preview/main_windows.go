@@ -10,7 +10,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-func run(args []string, demo func(bool) error, about func(), viewer func(bool) error) int {
+func run(args []string, demo func(bool) error, about func(), viewer func(bool) error, workspaceCheck func() error) int {
 	interactive := true
 	switch {
 	case len(args) == 0 || (len(args) == 1 && args[0] == "--google-readonly"):
@@ -21,6 +21,11 @@ func run(args []string, demo func(bool) error, about func(), viewer func(bool) e
 	case len(args) == 1 && args[0] == "--sample":
 	case len(args) == 1 && args[0] == "--self-test":
 		interactive = false
+	case len(args) == 1 && args[0] == "--workspace-self-test":
+		if workspaceCheck() != nil {
+			return 1
+		}
+		return 0
 	case len(args) == 1 && args[0] == "--about":
 		about()
 		return 0
@@ -34,5 +39,5 @@ func run(args []string, demo func(bool) error, about func(), viewer func(bool) e
 }
 
 func main() {
-	os.Exit(run(os.Args[1:], wincloud.RunLocalDemo, wincloud.ShowPreviewAbout, wincloud.RunViewer))
+	os.Exit(run(os.Args[1:], wincloud.RunLocalDemo, wincloud.ShowPreviewAbout, wincloud.RunViewer, wincloud.RunWorkspaceSelfTest))
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.65 · Isolated Windows 10 workspace diagnostic
+
+- Add an offline regular-folder self-test for append-only copies. It uses three generated same-length saves, readback hashes and retry after a simulated lost acknowledgement.
+- No Drive API, no drive letter and no personal files are involved. The Google viewer is unchanged and still metadata-only.
+
 ## 0.1.0-dev.64 · Clarify real Google access and validate Windows 10 groundwork
 
 - Keep the read-only Google limit and sample X: distinction visible after sign-in, in both languages.

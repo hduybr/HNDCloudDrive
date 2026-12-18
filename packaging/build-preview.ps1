@@ -12,7 +12,7 @@ try {
     $app = 'dist\HNDCloudDrive-Preview.exe'
     go test -count=1 ./auth ./cmd/preview ./journal
     if ($LASTEXITCODE) { throw 'Preview tests failed' }
-    go test -count=1 -run '^Test(Demo|Viewer)' ./wincloud
+    go test -count=1 -run '^Test(Demo|Viewer|Workspace)' ./wincloud
     if ($LASTEXITCODE) { throw 'Sample tests failed' }
     go build -trimpath "-ldflags=-H=windowsgui -X hnd/clouddrive/wincloud.BuildStamp=$stamp" -o $app ./cmd/preview
     if ($LASTEXITCODE) { throw 'Build failed' }
