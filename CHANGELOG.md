@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased · 0.1.0-dev.56
+
+Initial source preview prepared from a local dev.55 snapshot. No signed release has been issued.
+
+- Check the Cloud Files platform before installation or synchronization. Keep version, diagnostic, about and removal commands available.
+- Verify the checksums of legacy cache hits as well as managed cache hits.
+- Reduce work during an idle catalog poll by memoizing parent depths and avoiding unnecessary fallback hashes. Use Unicode collision maps instead of comparing every sibling pair.
+- Isolate recovery and first-login tests, correct duplicate fixture cleanup and exercise invalid startup paths explicitly.
+- Update Go dependencies and document the four unresolved deletion checks on the Windows 10 test host.
+
+See [validation evidence](docs/validation.md) before evaluating the preview.
