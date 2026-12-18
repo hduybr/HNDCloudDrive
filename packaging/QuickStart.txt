@@ -1,6 +1,7 @@
-HND CloudDrive Preview   |   Windows x64   |   0.1.0-dev.61
+HND CloudDrive Preview   |   Windows x64   |   0.1.0-dev.62
 
-Choose Sign in for a real Google account. On first use, select the Desktop
+To change the app to English, choose Cài đặt > Ngôn ngữ > English.
+The preview remembers your choice. Choose Sign in to Google for a real account. On first use, select the Desktop
 OAuth client JSON for a trusted Google Cloud project with Drive API enabled.
 The account must be allowed by that project. Consent in your system browser
 to read Drive metadata only. The app displays quota and a folder listing.
@@ -9,6 +10,7 @@ Forget removes this PC's encrypted configuration and session. To revoke
 Google access separately, visit https://myaccount.google.com/connections.
 The X: sample is independent. Never put personal data on X:.
 
+Mặc định là tiếng Việt. Đổi giao diện trong Cài đặt > Ngôn ngữ.
 Đăng nhập Google để xem dung lượng và danh sách tệp thật. Lần đầu chọn
 tệp JSON OAuth Desktop của dự án Google Cloud tin cậy đã bật Drive API.
 Tài khoản phải được dự án cho phép. Chỉ đồng ý xem thông tin tệp.
@@ -18,7 +20,7 @@ Không tải nội dung tệp, ghi, xóa hoặc đồng bộ Drive. Ổ X: chỉ
 
 https://github.com/hduybr/HNDCloudDrive/blob/main/docs/viewer.md
 
-Choose Sample. Leave X: free.
+Choose Try sample drive X:. Leave X: free.
 Edit X:\HND-test.txt, save, close the editor and press OK.
 Compare the newest text copy in History with your edit.
 Cancel closes X: without opening History. Only HND-test.txt is tracked.
@@ -30,7 +32,7 @@ Uninstall from Settings > Apps. Your sample history stays on disk.
 Chọn Thử ổ X:. Ổ X: cần còn trống.
 Sửa X:\HND-test.txt, lưu, đóng trình soạn thảo và nhấn OK.
 So sánh bản mới nhất trong History với nội dung vừa sửa.
-Cancel đóng ổ X: và giữ lịch sử. Chỉ HND-test.txt được theo dõi.
+Nút Hủy đóng ổ X: và giữ lịch sử. Chỉ HND-test.txt được theo dõi.
 Không dùng tài liệu thật. Xóa trước khi có bản lưu có thể mất thay đổi.
 Tối đa 64 phiên bản mỗi phiên, mỗi bản 1 MiB. Không đồng bộ Google Drive.
 Gỡ trong Cài đặt > Ứng dụng. Thư mục mẫu vẫn còn trên máy.

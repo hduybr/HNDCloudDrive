@@ -28,6 +28,7 @@ const (
 	vList
 	vInfo
 	vPath
+	vSettings
 	vReady = 0x8010
 )
 
@@ -45,6 +46,8 @@ type viewerWindow struct {
 	result   chan viewerResult
 	page     viewerPage
 	path     []viewerLocation
+	lang     previewLanguage
+	lastInfo previewText
 }
 
 var viewerWindows sync.Map
@@ -63,7 +66,55 @@ func viewText(h uintptr, s string) {
 	trayUser.NewProc("SetWindowTextW").Call(h, uintptr(unsafe.Pointer(p)))
 	runtime.KeepAlive(p)
 }
-func (a *viewerWindow) info(s string) { viewText(a.controls[vInfo], s) }
+func (a *viewerWindow) info(vi, en string) {
+	a.lastInfo = previewText{vi, en}
+	viewText(a.controls[vInfo], a.lang.pick(vi, en))
+}
+
+func viewerButtonLabel(lang previewLanguage, id int, connected bool) string {
+	switch id {
+	case vConnect:
+		if connected {
+			return lang.pick("Làm mới", "Refresh")
+		}
+		return lang.pick("Đăng nhập Google", "Sign in to Google")
+	case vSample:
+		return lang.pick("Thử ổ X:", "Try sample drive X:")
+	case vForget:
+		return lang.pick("Quên phiên", "Forget session")
+	case vSettings:
+		return lang.pick("Cài đặt", "Settings")
+	case vBack:
+		return lang.pick("Quay lại", "Back")
+	case vOpen:
+		return lang.pick("Mở / Chi tiết", "Open / Details")
+	case vNext:
+		return lang.pick("Trang tiếp", "Next page")
+	}
+	return ""
+}
+
+func viewerPathLabel(lang previewLanguage, path []viewerLocation, count int) string {
+	root := lang.pick("Drive của tôi", "My Drive")
+	if len(path) == 0 {
+		return root
+	}
+	location := path[len(path)-1]
+	name := cleanLabel(location.name)
+	if location.id == "root" {
+		name = root
+	}
+	return fmt.Sprintf("%d   ·   %s", count, name)
+}
+
+func (a *viewerWindow) refreshLabels() {
+	for _, id := range []int{vConnect, vSample, vForget, vSettings, vBack, vOpen, vNext} {
+		viewText(a.controls[id], viewerButtonLabel(a.lang, id, len(a.path) > 0))
+	}
+	viewText(a.controls[vInfo], a.lang.pick(a.lastInfo.vi, a.lastInfo.en))
+	viewText(a.controls[vPath], viewerPathLabel(a.lang, a.path, len(a.page.files)))
+}
+
 func (a *viewerWindow) toggle() {
 	for _, id := range []int{vConnect, vSample, vForget, vBack, vNext, vOpen, vList} {
 		enabled := !a.busy
@@ -91,7 +142,7 @@ func (a *viewerWindow) load(path []viewerLocation, login bool) {
 	a.busy = true
 	a.cancel = cancel
 	a.toggle()
-	a.info("Đang kết nối Google Drive…   /   Connecting to Google Drive…")
+	a.info("Đang kết nối Google Drive…", "Connecting to Google Drive…")
 	go func() {
 		defer cancel()
 		page, err := viewerLoad(ctx, target.id, target.token, login)
@@ -103,7 +154,7 @@ func (a *viewerWindow) clearList() {
 	a.page = viewerPage{}
 	a.path = nil
 	trayUser.NewProc("SendMessageW").Call(a.controls[vList], 0x184, 0, 0)
-	viewText(a.controls[vPath], "My Drive")
+	a.refreshLabels()
 }
 func (a *viewerWindow) finish() {
 	var r viewerResult
@@ -117,14 +168,14 @@ func (a *viewerWindow) finish() {
 	if r.err != nil {
 		switch {
 		case errors.Is(r.err, auth.ErrViewerScope):
-			a.info("Google chưa cấp đúng quyền chỉ xem thông tin tệp. / Metadata-only access required.")
+			a.info("Google chưa cấp đúng quyền chỉ xem thông tin tệp.", "Google has not granted permission to view file information only.")
 		case errors.Is(r.err, auth.ErrReauthorize):
 			a.clearList()
-			a.info("Phiên đã hết hạn. Chọn Quên rồi kết nối lại. / Forget and reconnect.")
+			a.info("Phiên đã hết hạn. Chọn Quên phiên rồi đăng nhập lại.", "Your session expired. Choose Forget session, then sign in again.")
 		case errors.Is(r.err, errViewerLogin):
-			a.info("Chưa đăng nhập. Kiểm tra quyền thử nghiệm và Drive API. / Check test access and Drive API.")
+			a.info("Chưa đăng nhập. Kiểm tra quyền thử nghiệm và Drive API.", "Not signed in. Check test access and the Drive API.")
 		default:
-			a.info("Chưa đọc được Drive. Kiểm tra mạng, quyền và cấu hình. / Check access and retry.")
+			a.info("Chưa đọc được Drive. Kiểm tra mạng, quyền và cấu hình.", "Could not read Drive. Check the network, permissions and configuration.")
 		}
 		return
 	}
@@ -135,8 +186,9 @@ func (a *viewerWindow) finish() {
 	if q.Limit != nil {
 		limit = fmt.Sprintf(" / %.2f GiB", float64(*q.Limit)/(1<<30))
 	}
-	a.info(fmt.Sprintf("%s   ·   Google %.2f GiB%s   ·   Drive %.2f GiB", cleanLabel(q.Email), float64(q.Usage)/(1<<30), limit, float64(q.DriveUsage)/(1<<30)))
-	viewText(a.controls[vPath], fmt.Sprintf("%d   ·   %s", len(a.page.files), cleanLabel(a.path[len(a.path)-1].name)))
+	quota := fmt.Sprintf("%s   ·   Google %.2f GiB%s   ·   Drive %.2f GiB", cleanLabel(q.Email), float64(q.Usage)/(1<<30), limit, float64(q.DriveUsage)/(1<<30))
+	a.info(quota, quota)
+	a.refreshLabels()
 	send := trayUser.NewProc("SendMessageW")
 	send.Call(a.controls[vList], 11, 0, 0)
 	defer func() {
@@ -153,13 +205,28 @@ func (a *viewerWindow) finish() {
 		runtime.KeepAlive(s)
 		if int32(index) < 0 {
 			a.clearList()
-			a.info("Không hiển thị được danh sách. / List unavailable.")
+			a.info("Không hiển thị được danh sách.", "Could not display the file list.")
 			return
 		}
 	}
-	viewText(a.controls[vConnect], "Làm mới / Refresh")
 }
 func (a *viewerWindow) command(id int) {
+	if id == vSettings {
+		next := previewLanguageMenu(a.h, a.controls[vSettings], a.lang)
+		if next == a.lang {
+			return
+		}
+		if savePreviewLanguage(next) != nil {
+			previewNotice(a.h, a.lang, a.lang.pick(
+				"Không lưu được ngôn ngữ. Ứng dụng vẫn giữ ngôn ngữ hiện tại.",
+				"Could not save the language. The previous language is still selected.",
+			), 0x30)
+			return
+		}
+		a.lang = next
+		a.refreshLabels()
+		return
+	}
 	if a.busy {
 		return
 	}
@@ -170,30 +237,35 @@ func (a *viewerWindow) command(id int) {
 			return
 		}
 		if _, _, err := auth.ViewerConfig(); errors.Is(err, os.ErrNotExist) {
-			if demoNotice("Chọn tệp OAuth Desktop JSON của dự án Google Cloud bạn tin cậy. Chỉ xem tên, thông tin tệp và dung lượng. Không tải nội dung hay đồng bộ. Phiên được mã hóa trên máy.\n\nSelect a trusted Desktop OAuth JSON. This viewer reads file metadata and quota only. The session is encrypted on this PC.", 0x41) != 1 {
+			if previewNotice(a.h, a.lang, a.lang.pick(
+				"Chọn tệp OAuth Desktop JSON của dự án Google Cloud bạn tin cậy. Chỉ xem tên, thông tin tệp và dung lượng. Không tải nội dung hay đồng bộ. Phiên được mã hóa trên máy.",
+				"Choose a Desktop OAuth JSON file from a Google Cloud project you trust. This viewer shows file names, details, and storage usage. It does not download file contents or sync Drive. Your session is encrypted on this PC.",
+			), 0x41) != 1 {
 				return
 			}
-			path := chooseViewerJSON(a.h)
+			path := chooseViewerJSON(a.h, a.lang)
 			if path == "" {
 				return
 			}
 			if err := auth.ImportViewerConfig(path); err != nil {
-				a.info("Cần tệp Google Desktop OAuth JSON hợp lệ. / Invalid client file.")
+				a.info("Cần tệp Google Desktop OAuth JSON hợp lệ.", "Choose a valid Google Desktop OAuth JSON file.")
 				return
 			}
 		}
 		a.load([]viewerLocation{{"root", "My Drive", ""}}, true)
 	case vForget:
-		if demoNotice("Xóa cấu hình và phiên xem trên máy này? Tài khoản và tệp trên Google không bị thay đổi.\n\nForget this local session and configuration? Google permissions are managed separately.", 0x124) != 6 {
+		if previewNotice(a.h, a.lang, a.lang.pick(
+			"Xóa cấu hình và phiên xem trên máy này? Tài khoản, tệp và quyền truy cập trên Google không thay đổi.",
+			"Remove this viewer’s saved sign-in and configuration from this PC? This does not change your Google account, files, or Google access permissions.",
+		), 0x124) != 6 {
 			return
 		}
 		a.clearList()
 		if auth.ForgetViewer() != nil {
-			a.info("Không xóa được phiên. / Could not forget session.")
+			a.info("Không xóa được phiên.", "Could not forget the saved session.")
 		} else {
-			a.info("Đã quên phiên trên máy này. / Local session removed.")
+			a.info("Đã quên phiên trên máy này.", "Local session removed.")
 		}
-		viewText(a.controls[vConnect], "Đăng nhập Google / Sign in")
 		a.toggle()
 	case vSample:
 		// Keep the message pump responsive and isolate the local sample process.
@@ -206,7 +278,7 @@ func (a *viewerWindow) command(id int) {
 			}
 		}
 		if e != nil {
-			a.info("Không mở được ổ mẫu. / Sample unavailable.")
+			a.info("Không mở được ổ mẫu.", "Could not open the sample drive.")
 		}
 	case vBack:
 		if len(a.path) > 1 {
@@ -230,9 +302,9 @@ func (a *viewerWindow) command(id int) {
 		}
 		size := ""
 		if f.Size != nil {
-			size = fmt.Sprintf("\n%d bytes", *f.Size)
+			size = fmt.Sprintf(a.lang.pick("\n%d byte", "\n%d bytes"), *f.Size)
 		}
-		demoNotice(cleanLabel(f.Name)+"\n"+cleanLabel(f.MimeType)+size+"\n\nChỉ xem thông tin. / Metadata only.", 0x40)
+		previewNotice(a.h, a.lang, cleanLabel(f.Name)+"\n"+cleanLabel(f.MimeType)+size+"\n\n"+a.lang.pick("Chỉ xem thông tin tệp.", "View file details only."), 0x40)
 	}
 }
 func viewerWindowProc(h uintptr, m uint32, w, l uintptr) uintptr {
@@ -307,7 +379,7 @@ func RunViewer(connect bool) error {
 	if h == 0 {
 		return errors.New("viewer window unavailable")
 	}
-	a := &viewerWindow{h: h, controls: map[int]uintptr{}, result: make(chan viewerResult, 1)}
+	a := &viewerWindow{h: h, controls: map[int]uintptr{}, result: make(chan viewerResult, 1), lang: loadPreviewLanguage()}
 	viewerWindows.Store(h, a)
 	defer viewerWindows.Delete(h)
 	font, _, _ := windows.NewLazySystemDLL("gdi32.dll").NewProc("GetStockObject").Call(17)
@@ -317,15 +389,16 @@ func RunViewer(connect bool) error {
 		x, y, w, h  int
 		style       uintptr
 	}{
-		{vConnect, "BUTTON", "Đăng nhập Google / Sign in", 16, 14, 218, 34, 0x10000},
-		{vSample, "BUTTON", "Thử ổ X: / Sample", 245, 14, 183, 34, 0x10000},
-		{vForget, "BUTTON", "Quên phiên / Forget", 440, 14, 218, 34, 0x10000},
-		{vInfo, "STATIC", "Google Drive   ·   Chỉ xem thông tin tệp / Read-only metadata", 17, 60, 645, 24, 0x80},
-		{vPath, "STATIC", "My Drive", 17, 88, 645, 21, 0x80},
+		{vConnect, "BUTTON", "", 16, 14, 182, 34, 0x10000},
+		{vSample, "BUTTON", "", 208, 14, 154, 34, 0x10000},
+		{vForget, "BUTTON", "", 372, 14, 148, 34, 0x10000},
+		{vSettings, "BUTTON", "", 530, 14, 128, 34, 0x10000},
+		{vInfo, "STATIC", "", 17, 60, 645, 24, 0x80},
+		{vPath, "STATIC", "", 17, 88, 645, 21, 0x80},
 		{vList, "LISTBOX", "", 17, 111, 642, 253, 0xa10101},
-		{vBack, "BUTTON", "Quay lại / Back", 17, 380, 152, 32, 0x10000},
-		{vOpen, "BUTTON", "Mở thư mục / Details", 180, 380, 263, 32, 0x10000},
-		{vNext, "BUTTON", "Trang tiếp / Next", 455, 380, 204, 32, 0x10000},
+		{vBack, "BUTTON", "", 17, 380, 152, 32, 0x10000},
+		{vOpen, "BUTTON", "", 180, 380, 263, 32, 0x10000},
+		{vNext, "BUTTON", "", 455, 380, 204, 32, 0x10000},
 	} {
 		child := create(c.class, c.text, 0x50000000|c.style, c.x, c.y, c.w, c.h, h, c.id)
 		if child == 0 {
@@ -334,6 +407,8 @@ func RunViewer(connect bool) error {
 		a.controls[c.id] = child
 		trayUser.NewProc("SendMessageW").Call(child, 0x30, font, 1)
 	}
+	a.info("Google Drive · Chỉ xem thông tin tệp", "Google Drive · View file details only")
+	a.refreshLabels()
 	a.toggle()
 	trayUser.NewProc("ShowWindow").Call(h, 5)
 	trayUser.NewProc("UpdateWindow").Call(h)

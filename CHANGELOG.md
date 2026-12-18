@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.62 · Preview language setting
+
+- Switch between Tiếng Việt and English from Settings without reopening the preview. Vietnamese is the default, and the preference is remembered for the viewer, sample, and About.
+- Store the language separately from the local OAuth session. Keep the read-only metadata and sample-only boundaries unchanged.
+
 ## 0.1.0-dev.61 · Google Drive metadata viewer
 
 - Sign in with a local Desktop OAuth configuration. View account storage and browse My Drive folders with metadata-only permission.

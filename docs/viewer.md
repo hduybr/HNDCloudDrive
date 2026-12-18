@@ -2,6 +2,8 @@
 
 ## Tiếng Việt
 
+Từ dev.62, mở **Cài đặt → Ngôn ngữ → English** để chuyển giao diện. Tiếng Việt là mặc định. Ứng dụng nhớ lựa chọn sau khi mở lại; đổi ngôn ngữ không đăng nhập lại hoặc tải lại danh sách.
+
 Bản dev.61 dùng tài khoản Google thật để xem dung lượng, thư mục và thông tin tệp. Người thử cần một dự án Google Cloud cho phép tài khoản đó đăng nhập. Bộ cài không chứa thông tin OAuth của tác giả. Nếu chỉ thử ổ X: thì bỏ qua các bước đăng nhập.
 
 1. Trong [Google Cloud Console](https://console.cloud.google.com/), dùng dự án thử nghiệm của bạn và bật [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com). Trong Google Auth Platform, thiết lập thông tin ứng dụng và đối tượng. Nếu là ứng dụng External ở chế độ Testing, thêm email thử vào Test users.
@@ -13,6 +15,8 @@ Bản dev.61 dùng tài khoản Google thật để xem dung lượng, thư mụ
 Nếu không đăng nhập được, kiểm tra Drive API, danh sách tài khoản được phép, loại OAuth client và mạng. Nếu cửa sổ đã đóng hoặc phiên đợi quá 5 phút, hãy bắt đầu lại từ ứng dụng. Không gửi JSON, URL callback, mã xác thực, email hoặc tên tệp khi báo lỗi.
 
 ## English
+
+In dev.62 or later, choose **Cài đặt (Settings) → Ngôn ngữ (Language) → English**. The same Settings menu can switch back to **Tiếng Việt**. The viewer applies the choice immediately and remembers it across restarts, separately from the Google session. Your files and folder names are not translated.
 
 Use a Google Cloud test project you control. Enable the [Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), configure Google Auth Platform branding and audience, and allow the testing account. Select the Drive metadata read-only scope in Data Access. Create a **Desktop app** [OAuth client](https://console.cloud.google.com/auth/clients) and keep the downloaded JSON private. The installer includes no shared OAuth client.
 
