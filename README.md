@@ -4,13 +4,78 @@
 
 HND CloudDrive is an experimental Google Drive client for Windows 11 x64, written in Go. It uses the Windows Cloud Files API to show files in Explorer. The goal is to let people keep working on cached documents during network outages and make pending changes recoverable.
 
-## [Download the Windows x64 sample installer (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.60/HNDCloudDrive-Preview-0.1.0-dev.60-win-x64-Setup.exe)
+## [Download HND CloudDrive Preview for Windows x64 (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.65/HNDCloudDrive-Preview-0.1.0-dev.65-win-x64-Setup.exe)
 
-[Release notes and SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.60) · [Give feedback](https://github.com/hduybr/HNDCloudDrive/issues/new)
+**Version:** 0.1.0-dev.65  
+**Build:** 18 December 2026, 22:40:22 (UTC+07:00)  
+**Maintainer:** Hoàng Ngọc Duy
 
-Open **HND CloudDrive Preview** from Start. Edit the generated `X:\HND-test.txt`, save and close the editor, then press **OK** to see your copy in History. Leave X: free. To uninstall, use Settings → Apps. The sample history stays on disk.
+[Release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.65) · [SHA-256 checksums](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.65/SHA256SUMS.txt) · [All releases](https://github.com/hduybr/HNDCloudDrive/releases) · [Give feedback](https://github.com/hduybr/HNDCloudDrive/issues/new)
 
-> **0.1.0-dev.60 · Sample files only.** The installer is unsigned. No Google sign-in, personal sync or Z: drive is available in this build. Tested on Windows 10 Pro 21H1 x64 with NTFS and Cloud Files. Four delete safeguards failed on that host and Windows 11 acceptance is pending. Never use real documents. Keep Windows protection enabled.
+> **Development preview — metadata-only Google Drive access.** The installer is unsigned. Keep Windows security protections enabled. Windows 11 desktop acceptance is pending.
+
+### What you can try today
+
+- Sign in with your own eligible Desktop OAuth configuration, view Google Drive quota and browse file and folder metadata.
+- Reconnect using a saved OAuth configuration.
+- Switch between Vietnamese (default) and English in Settings.
+- Try the independent X: sample drive without signing in.
+
+The preview does not download document contents, upload files, modify or delete Google Drive data, mount a personal Z: drive, or perform two-way synchronization.
+
+### Install or update
+
+1. Download the Windows x64 installer above and verify its SHA-256.
+2. Close any running HND CloudDrive Preview instance.
+3. Run the installer to install or update in place.
+4. Open **HND CloudDrive Preview** from Start.
+
+In-place updates are intended to preserve existing viewer sessions. If authorization expires, choose **Sign in to Google** to reconnect. Uninstall via Windows Settings → Apps; sample recovery history remains on disk.
+
+### Verify the installer
+
+Open PowerShell in the download folder:
+
+    Get-FileHash -Algorithm SHA256 -Path ".\HNDCloudDrive-Preview-0.1.0-dev.65-win-x64-Setup.exe"
+
+Expected SHA-256:
+
+    f3e24e3523d10d975f6850606fc479ba1dbbcbd374a41fd5fece6a6478edf44b
+
+Do not run the installer if the checksum differs. A matching checksum does not replace digital signature verification.
+
+### Sign in to Google Drive
+
+No shared OAuth client is bundled. Use a trusted Google Cloud project you control.
+
+1. Enable Google Drive API and configure Google Auth Platform. For External apps in Testing mode, add your account as a test user.
+2. Configure the scope `https://www.googleapis.com/auth/drive.metadata.readonly` in Data Access.
+3. Create a **Desktop app** OAuth client and download its JSON configuration.
+4. Open the preview, select **Sign in to Google**, and choose the JSON on first use.
+5. Review the application identity and permissions in your browser. Stop if the project is unexpected or permissions are broader.
+6. Return to the viewer for quota and My Drive. Double-click folders to browse or files to see details.
+
+The viewer uses the system browser, PKCE, a local callback and current-user Windows DPAPI to protect its saved configuration and session. Metadata access may cover the account. Opening or refreshing the viewer does not automatically launch browser sign-in. Choose **Sign in to Google** to reconnect.
+
+**Forget session** removes local saved configuration and session, not the original JSON or Google's grant. Revoke access separately through [Google Account connections](https://myaccount.google.com/connections).
+
+See the [Google Drive viewer setup and privacy guide](https://github.com/hduybr/HNDCloudDrive/blob/v0.1.0-dev.65/docs/viewer.md).
+
+### Try the local sample without signing in
+
+Select **Sample** and leave X: available. Edit the generated `X:\HND-test.txt`, save and close the editor, then press **OK** to inspect the recovery copy in History. Use generated files only.
+
+Dev.65 adds a developer workspace self-test (`--workspace-self-test`) using generated files, temporary regular folders, non-overwriting version copies, SHA verification and simulated lost-acknowledgement recovery. It does not access Google Drive or establish production sync or permanent backup safety.
+
+### Known limitations and safety
+
+Four native deletion protection checks remain unresolved on the Windows 10 test host. Windows 11 desktop acceptance and production two-way sync remain unverified. Never place personal documents in the X: sample drive or use this preview as your only backup.
+
+### Updates and feedback
+
+Check [GitHub Releases](https://github.com/hduybr/HNDCloudDrive/releases) for newer previews and verify each installer checksum. Report ordinary issues through [GitHub Issues](https://github.com/hduybr/HNDCloudDrive/issues/new), including preview version, Windows build, expected behavior and reproduction steps using synthetic data.
+
+For security or potential data loss, follow the [private reporting procedure](SECURITY.md). Never publish sensitive logs, account names, real file names or IDs, OAuth JSON, authorization codes, tokens, callback URLs or personal documents.
 
 ## Developer client features (source build only)
 
@@ -61,7 +126,7 @@ An edit deleted before capture may still be lost. This demo exercises local reco
 
 ## Before connecting to Google
 
-Read [the data flow and consent guide](docs/design.md#google-access) and [the release checklist](docs/validation.md#release-checklist). The installer is built from `./cmd/preview` and excludes the full developer client. [Build instructions and test results](docs/validation.md).
+For the public metadata-only preview, read the [viewer setup and privacy guide](https://github.com/hduybr/HNDCloudDrive/blob/v0.1.0-dev.65/docs/viewer.md). For the separate developer client, read [the data flow and consent guide](docs/design.md#google-access) and [the release checklist](docs/validation.md#release-checklist). The installer is built from `./cmd/preview` and excludes the full developer client. [Build instructions and test results](docs/validation.md).
 
 ## How to help
 

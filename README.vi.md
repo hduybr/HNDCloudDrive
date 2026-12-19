@@ -4,13 +4,78 @@
 
 HND CloudDrive đưa Google Drive vào File Explorer trên Windows 11 x64. Mục tiêu là mở nhanh tài liệu đã lưu cục bộ, tiếp tục làm việc khi mất mạng và giữ lại những thay đổi chưa được máy chủ xác nhận.
 
-## [Tải bộ cài dùng thử cho Windows x64 (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.60/HNDCloudDrive-Preview-0.1.0-dev.60-win-x64-Setup.exe)
+## [Tải HND CloudDrive Preview cho Windows x64 (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.65/HNDCloudDrive-Preview-0.1.0-dev.65-win-x64-Setup.exe)
 
-[Ghi chú phát hành và mã SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.60) · [Gửi góp ý](https://github.com/hduybr/HNDCloudDrive/issues/new)
+**Phiên bản:** 0.1.0-dev.65  
+**Ngày giờ build:** 22:40:22 – 18/12/2026 (giờ Việt Nam)  
+**Tác giả:** Hoàng Ngọc Duy
 
-Chạy bộ cài, mở **HND CloudDrive Preview** từ Start. Để trống ký tự ổ X:. Sửa tệp mẫu `X:\HND-test.txt`, lưu, đóng trình soạn thảo rồi nhấn **OK** để xem bản lưu trong History. Gỡ tại Cài đặt → Ứng dụng. Máy vẫn giữ lịch sử các phiên thử.
+[Ghi chú phát hành](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.65) · [Mã kiểm tra SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.65/SHA256SUMS.txt) · [Tất cả phiên bản](https://github.com/hduybr/HNDCloudDrive/releases) · [Gửi góp ý](https://github.com/hduybr/HNDCloudDrive/issues/new)
 
-> **0.1.0-dev.60 chỉ dùng tệp mẫu.** Bộ cài chưa ký số. Hãy giữ nguyên tính năng bảo vệ của Windows. Bản cài không có đăng nhập Google, đồng bộ cá nhân hoặc ổ Z:. Đã thử trên Windows 10 Pro 21H1 x64 với NTFS và Cloud Files. Bốn kiểm thử chặn xóa vẫn thất bại trên máy này. Chưa nghiệm thu trên Windows 11. Không đưa tài liệu thật vào ổ mẫu.
+> **Bản thử nghiệm — chỉ đọc thông tin Google Drive (metadata-only).** Bộ cài chưa ký số, chưa dành cho sử dụng chính thức. Giữ nguyên các tính năng bảo vệ của Windows. Chưa nghiệm thu Windows 11.
+
+### Các tính năng có thể trải nghiệm
+
+- Đăng nhập bằng cấu hình OAuth Desktop riêng hợp lệ, xem dung lượng Google Drive và duyệt thông tin tệp, thư mục.
+- Kết nối lại bằng cấu hình OAuth đã lưu.
+- Chuyển đổi Tiếng Việt (mặc định) và English trong Cài đặt.
+- Thử ổ X: với dữ liệu mẫu không cần đăng nhập.
+
+Bản thử chưa hỗ trợ tải nội dung tài liệu, tải tệp lên, sửa hoặc xóa dữ liệu Google Drive, gắn ổ Z: cá nhân hay đồng bộ hai chiều.
+
+### Cài đặt hoặc cập nhật
+
+1. Tải bộ cài Windows x64 ở trên và kiểm tra SHA-256.
+2. Đóng HND CloudDrive Preview nếu đang mở.
+3. Chạy bộ cài để cài mới hoặc cập nhật trực tiếp.
+4. Mở **HND CloudDrive Preview** từ menu Start.
+
+Cập nhật trực tiếp được thiết kế để giữ phiên đăng nhập đã lưu. Nếu quyền hết hạn, chọn **Đăng nhập Google** để kết nối lại. Gỡ tại Cài đặt Windows → Ứng dụng; lịch sử khôi phục tệp mẫu vẫn còn trên máy.
+
+### Kiểm tra bộ cài
+
+Mở PowerShell tại thư mục chứa bộ cài:
+
+    Get-FileHash -Algorithm SHA256 -Path ".\HNDCloudDrive-Preview-0.1.0-dev.65-win-x64-Setup.exe"
+
+Mã SHA-256 chính xác:
+
+    f3e24e3523d10d975f6850606fc479ba1dbbcbd374a41fd5fece6a6478edf44b
+
+Không chạy bộ cài nếu mã không trùng khớp. SHA-256 trùng khớp không thay thế việc xác minh chữ ký số.
+
+### Hướng dẫn đăng nhập Google Drive
+
+Bộ cài không tích hợp cấu hình OAuth dùng chung. Sử dụng dự án Google Cloud đáng tin cậy do bạn quản lý.
+
+1. Bật Google Drive API và thiết lập Google Auth Platform. Nếu ứng dụng ở chế độ External – Testing, thêm tài khoản vào Test users.
+2. Thiết lập quyền `https://www.googleapis.com/auth/drive.metadata.readonly` trong Data Access.
+3. Tạo OAuth client loại **Desktop app** và tải tệp JSON.
+4. Mở bản thử, chọn **Đăng nhập Google** và chọn JSON trong lần đầu.
+5. Kiểm tra tên ứng dụng và quyền trên trình duyệt. Dừng nếu dự án không đúng hoặc quyền rộng hơn yêu cầu.
+6. Quay lại ứng dụng để xem dung lượng và My Drive. Nhấp đúp thư mục để duyệt hoặc tệp để xem chi tiết.
+
+Ứng dụng sử dụng trình duyệt hệ thống, PKCE, callback cục bộ và Windows DPAPI để bảo vệ cấu hình cùng phiên đăng nhập theo tài khoản Windows hiện tại. Quyền đọc metadata có thể bao phủ tài khoản. Mở lại hoặc làm mới không tự bật trình duyệt. Chọn **Đăng nhập Google** để kết nối lại.
+
+**Quên phiên** xóa cấu hình và phiên lưu cục bộ, không xóa JSON gốc hoặc thu hồi quyền Google. Thu hồi riêng tại [Kết nối tài khoản Google](https://myaccount.google.com/connections).
+
+Xem [hướng dẫn thiết lập và bảo mật Google Drive](https://github.com/hduybr/HNDCloudDrive/blob/v0.1.0-dev.65/docs/viewer.md).
+
+### Thử ổ X: không cần đăng nhập
+
+Chọn **Thử ổ X:** và bảo đảm X: chưa được sử dụng. Sửa tệp mẫu `X:\HND-test.txt`, lưu, đóng trình soạn thảo rồi nhấn **OK** để xem bản khôi phục trong History. Chỉ dùng dữ liệu mẫu.
+
+Dev.65 bổ sung kiểm thử workspace dành cho lập trình viên (`--workspace-self-test`), sử dụng tệp mẫu, thư mục tạm, bản lưu không ghi đè, kiểm tra SHA và mô phỏng khôi phục khi mất xác nhận. Kiểm thử không truy cập Google Drive và không chứng minh khả năng đồng bộ chính thức hoặc sao lưu lâu dài.
+
+### Giới hạn và lưu ý an toàn
+
+Bốn kiểm thử chặn xóa trên máy thử Windows 10 vẫn chưa đạt. Chưa nghiệm thu Windows 11 và đồng bộ hai chiều thực tế. Không đưa tài liệu cá nhân vào ổ X: hoặc dùng bản thử làm nơi sao lưu duy nhất.
+
+### Cập nhật và gửi góp ý
+
+Theo dõi [GitHub Releases](https://github.com/hduybr/HNDCloudDrive/releases) và kiểm tra SHA-256 mỗi lần cập nhật. Gửi lỗi thông thường hoặc đề xuất tại [GitHub Issues](https://github.com/hduybr/HNDCloudDrive/issues/new), ghi rõ phiên bản, bản build Windows, kết quả mong đợi và bước tái hiện bằng dữ liệu mẫu.
+
+Nếu phát hiện vấn đề bảo mật hoặc nguy cơ mất dữ liệu, làm theo [hướng dẫn báo lỗi riêng tư](SECURITY.md). Không đăng nhật ký nhạy cảm, tên tài khoản, tên hoặc ID tệp thật, OAuth JSON, mã xác thực, token, URL callback hay tài liệu cá nhân.
 
 ## Lệnh kiểm thử cho bản tự biên dịch từ mã nguồn
 
