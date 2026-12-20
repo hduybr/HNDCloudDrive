@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.78 - 2026-12-20
+
+- Identify mounted accounts in This PC by email and a per-user drive icon. Read-only shares use an RO prefix.
+
 ## 0.1.0-dev.77 - 2026-12-20
 
 - Switch between Vietnamese, English and Simplified Chinese from the Full title bar. The choice is saved per Windows user.

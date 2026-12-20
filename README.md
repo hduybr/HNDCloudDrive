@@ -2,12 +2,13 @@
 
 [Tiếng Việt](README.vi.md) · [Design](docs/design.md) · [Test results](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-## [Download HND CloudDrive Full dev.77 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.77/HNDCloudDrive-Full-0.1.0-dev.77-win-x64-Setup.exe)
+## [Download HND CloudDrive Full dev.78 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.78/HNDCloudDrive-Full-0.1.0-dev.78-win-x64-Setup.exe)
 
-**Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.77) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.77/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
+**Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.78) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.78/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
 
+- This PC shows your Google email on each mounted drive (long labels may be shortened). RO marks read-only shares. Hide these labels before sharing screenshots.
 - Select the flag beside HND CloudDrive to switch between Việt Nam, English and 简体中文. Windows saves the choice for your account. System dialogs and Setup use their own languages.
-- Wait for Workspace uploads to finish and close it to free Z:. Install Full and approve WinFsp if required. Choose **Đăng nhập Google** to launch the Google account chooser. The official dev.77 installer includes a dedicated Desktop client. No JSON file is needed. Google review is pending. If Google warns or blocks access, stop and wait for approval. The `drive` scope allows reading, creating, changing and deleting Drive files. Only proceed with a trusted project and installer.
+- Wait for Workspace uploads to finish and close it to free Z:. Install Full and approve WinFsp if required. Choose **Đăng nhập Google** to launch the Google account chooser. The official dev.78 installer includes a dedicated Desktop client. No JSON file is needed. Google review is pending. If Google warns or blocks access, stop and wait for approval. The `drive` scope allows reading, creating, changing and deleting Drive files. Only proceed with a trusted project and installer.
 - Double-click a drive to open it. Right-click or select **⋯** for drive actions. Select the HND icon for privacy and exit, or **Giới thiệu** for author, build and release time. Storage usage is for the Google account and may include other Google services.
 - New accounts prefer Z: and skip occupied drive letters. **+ Thêm tài khoản** adds Y: or another available letter. Recursive on-demand access replaces the Workspace 64-file and 5 MiB limits. Google documents open as links. Provider quotas and local cache space still apply.
 - **Edits and deletions affect your actual Drive.** Test with copies and keep independent backups. Closing the window minimizes it. Close files, wait for uploads, then select **Thoát ứng dụng** before updating. Workspace and Viewer are separate products.

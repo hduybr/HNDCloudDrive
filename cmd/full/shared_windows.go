@@ -157,6 +157,7 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 		}
 		label := "Đang kết nối…"
 		if _, e := m.stats(); e == nil && occupied(l) {
+			m.decorate()
 			label = "Chỉ đọc"
 		}
 		if action.Letter == l {

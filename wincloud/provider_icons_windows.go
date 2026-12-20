@@ -24,7 +24,7 @@ const hndIconRegistryBase = `SOFTWARE\Classes\Applications\Explorer.exe\Drives`
 // and the current generated writable test scope.
 func providerIconColor(provider string) (color.NRGBA, error) {
 	switch provider {
-	case "google":
+	case "google", "google-full":
 		return color.NRGBA{0x18, 0x7c, 0xe8, 0xff}, nil
 	case "dropbox":
 		return color.NRGBA{0x06, 0x61, 0xf9, 0xff}, nil
@@ -95,6 +95,10 @@ func renderProviderBadge(provider string, sz int) (*image.NRGBA, error) {
 		return nil, errors.New("invalid cloud badge size")
 	}
 	img := image.NewNRGBA(image.Rect(0, 0, sz, sz))
+	if provider == "google-full" {
+		fullDisk(img)
+		return img, nil
+	}
 	for y := 0; y < sz; y++ {
 		for x := 0; x < sz; x++ {
 			if roundedRect(x, y, sz, sz, 1) {

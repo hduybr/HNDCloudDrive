@@ -17,10 +17,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf16"
 
 	"golang.org/x/sys/windows"
 	"hnd/clouddrive/auth"
+	"hnd/clouddrive/wincloud"
 )
 
 const engineHash = "a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad80c7"
@@ -28,6 +31,9 @@ const engineHash = "a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad
 var errMount = errors.New("drive not ready")
 
 type mount struct {
+	iconMu         sync.Mutex
+	removeIcon     func()
+	ended          bool
 	account        *auth.FullAccount
 	addr, password string
 	done           chan struct{}
@@ -128,7 +134,7 @@ func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 	if occupied(a.Letter) {
 		return nil, errMount
 	}
-	args := []string{"mount", "hnd:", a.Letter + ":", "--config", "NUL", "--cache-dir", cache, "--volname", "HND Google Drive " + a.Letter,
+	args := []string{"mount", "hnd:", a.Letter + ":", "--config", "NUL", "--cache-dir", cache,
 		"--vfs-cache-mode", "full", "--vfs-cache-min-free-space", "1Gi", "--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
 		"--vfs-write-back", "2s", "--dir-cache-time", "2m", "--poll-interval", "10s", "--drive-use-trash=true", "--drive-export-formats", "url",
 		"--drive-chunk-size", "16Mi", "--buffer-size", "8Mi", "--transfers", "4", "--rc", "--rc-addr", m.addr, "--no-console"}
@@ -141,7 +147,7 @@ func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 		}
 	}
 	cmd := exec.Command(path, args...)
-	cmd.Env = append(env, "RCLONE_RC_USER=hnd", "RCLONE_RC_PASS="+m.password)
+	cmd.Env = append(env, "RCLONE_VOLNAME="+diskLabel(a.Email, root != nil), "RCLONE_RC_USER=hnd", "RCLONE_RC_PASS="+m.password)
 	cmd.Dir = filepath.Dir(path)
 	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	if e = cmd.Start(); e != nil {
@@ -149,7 +155,16 @@ func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 	}
 	cmd.Env = nil
 	m.cmd = cmd
-	go func() { _ = cmd.Wait(); close(m.done) }()
+	go func() {
+		_ = cmd.Wait()
+		m.iconMu.Lock()
+		m.ended = true
+		if m.removeIcon != nil {
+			m.removeIcon()
+		}
+		m.iconMu.Unlock()
+		close(m.done)
+	}()
 	return m, nil
 }
 func (m *mount) alive() bool {
@@ -226,4 +241,31 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 		return nil, "Không khởi động được ổ. Kiểm tra WinFsp và bộ cài."
 	}
 	return m, fmt.Sprintf("Đang gắn ổ %s: …", a.Letter)
+}
+
+func (m *mount) decorate() {
+	m.iconMu.Lock()
+	defer m.iconMu.Unlock()
+	if !m.ended && m.removeIcon == nil {
+		m.removeIcon = wincloud.FullDiskIcon(m.account.Letter)
+	}
+}
+
+func diskLabel(email string, shared bool) string {
+	label := strings.TrimSpace(email)
+	if !strings.Contains(label, "@") || strings.ContainsAny(label, "\x00\r\n/\\:") {
+		label = "Google Drive"
+	}
+	if shared {
+		label = "RO · " + label
+	}
+	// WinFsp stores up to 32 UTF-16 code units per volume label.
+	if len(utf16.Encode([]rune(label))) > 32 {
+		r := []rune(label)
+		for len(utf16.Encode(r)) > 31 {
+			r = r[:len(r)-1]
+		}
+		return string(r) + "…"
+	}
+	return label
 }

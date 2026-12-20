@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.77"
+const Version = "0.1.0-dev.78"
 
 var BuildStamp = "unstamped"
 
@@ -141,6 +141,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			if e != nil || !occupied(l) {
 				label = "Đang kết nối…"
 			} else {
+				m.decorate()
 				ready = true
 				idle = !s.busy()
 				switch {
