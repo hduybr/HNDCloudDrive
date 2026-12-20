@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.81"
+const Version = "0.1.0-dev.82"
 
 var BuildStamp = "unstamped"
 
@@ -80,11 +80,15 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		var a *auth.FullAccount
 		var e error
 		if action.Command == 616 {
-			a, e = authorizeOneDrive(ctx)
+			a, e = c.authorizeOneDrive(ctx)
 		} else {
 			a, e = auth.AuthorizeFull(ctx, action.Path, browser)
 		}
-		if e != nil {
+		if e == errOneMounted {
+			result.DuplicateOne = a.Letter
+			result.Owner = a.Letter
+			action = wincloud.FullAction{}
+		} else if e != nil {
 			result.Status = "Chưa kết nối được. Hãy kiểm tra mạng và quyền Drive. Nếu Google chặn ứng dụng, hãy dừng và kiểm tra bản phát hành."
 			if action.Command == 616 {
 				result.Status = "Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft."

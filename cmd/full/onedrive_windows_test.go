@@ -10,6 +10,7 @@ import (
 	"hnd/clouddrive/auth"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,5 +93,23 @@ func TestOneGraphBoundToDrive(t *testing.T) {
 	}
 	if _, e := checkOne(ctx, a); e == nil {
 		t.Fatal("cross drive session")
+	}
+}
+
+func TestOneDriveAccountChooser(t *testing.T) {
+	u, e := url.Parse(msChooser)
+	if e != nil || u.Scheme != "https" || u.Host != "login.microsoftonline.com" || u.Path != "/common/oauth2/v2.0/authorize" || u.Query().Get("prompt") != "select_account" {
+		t.Fatal("account picker missing")
+	}
+	a := testMS()
+	a.Letter = "X"
+	done := make(chan struct{})
+	c := controller{mounts: map[string]*mount{"X": {account: a, done: done}, "Z": {account: &auth.FullAccount{Letter: "Z"}, done: make(chan struct{})}}}
+	if c.activeOneDrive(a.MSDrive) != a || c.activeOneDrive("second") != nil || c.activeOneDrive("") != nil {
+		t.Fatal("duplicate detection")
+	}
+	close(done)
+	if c.activeOneDrive(a.MSDrive) != nil {
+		t.Fatal("must allow reconnect")
 	}
 }

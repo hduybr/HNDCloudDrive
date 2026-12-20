@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -97,14 +98,30 @@ func msInfo(ctx context.Context, t *oauth2.Token) (oneDriveInfo, error) {
 	}
 	return d, e
 }
-func authorizeOneDrive(ctx context.Context) (*auth.FullAccount, error) {
+
+var errOneMounted = errors.New("OneDrive is already mounted")
+
+const msChooser = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?prompt=select_account"
+
+func (c *controller) activeOneDrive(id string) *auth.FullAccount {
+	if id == "" {
+		return nil
+	}
+	for _, m := range c.mounts {
+		if m != nil && m.account.IsOneDrive() && m.account.MSDrive == id && m.alive() {
+			return m.account
+		}
+	}
+	return nil
+}
+func (c *controller) authorizeOneDrive(ctx context.Context) (*auth.FullAccount, error) {
 	engine, e := enginePath()
 	if e != nil {
 		return nil, e
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	raw, e := runMS(ctx, engine, isolatedEnv(), "authorize", "onedrive", "--config", "NUL", "--onedrive-access-scopes", msScopes)
+	raw, e := runMS(ctx, engine, isolatedEnv(), "authorize", "onedrive", "--config", "NUL", "--onedrive-access-scopes", msScopes, "--onedrive-auth-url", msChooser)
 	if e != nil {
 		return nil, e
 	}
@@ -124,6 +141,9 @@ func authorizeOneDrive(ctx context.Context) (*auth.FullAccount, error) {
 	d, e := msInfo(ctx, t)
 	if e != nil {
 		return nil, e
+	}
+	if old := c.activeOneDrive(d.ID); old != nil {
+		return old, errOneMounted
 	}
 	return auth.SaveOneDrive(d.ID, d.DriveType, email, t, nil)
 }

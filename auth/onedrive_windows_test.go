@@ -29,3 +29,23 @@ func TestOneProfile(t *testing.T) {
 		t.Fatal("letter collision")
 	}
 }
+
+func TestOneSecondAccount(t *testing.T) {
+	dir := t.TempDir()
+	google := []*FullAccount{{Letter: "Z", ID: "googleZ"}, {Letter: "Y", ID: "googleY"}}
+	for _, l := range []string{"X", "W"} {
+		id := "drive-" + l
+		a := FullAccount{ID: oneID(id), MSDrive: id, MSKind: "personal", Email: l + "@example.org", Letter: l, Token: &oauth2.Token{TokenType: "Bearer", AccessToken: "test", RefreshToken: "test"}}
+		raw, _ := json.Marshal(a)
+		if writeWorkspaceSecret(filepath.Join(dir, "ms-"+l+".dpapi"), raw, false) != nil {
+			t.Fatal("write")
+		}
+	}
+	all, e := loadOneAccounts(dir, google)
+	if e != nil || len(all) != 4 || all[2].Letter != "X" || all[3].Letter != "W" || all[2].Key() == all[3].Key() {
+		t.Fatal("account isolation")
+	}
+	if freeFullLetter(map[string]bool{"Z": true, "Y": true, "X": true}, 0) != "W" {
+		t.Fatal("next letter")
+	}
+}

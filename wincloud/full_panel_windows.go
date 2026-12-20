@@ -32,6 +32,7 @@ type FullDrive struct {
 	Quota                                 FullQuota
 }
 type FullView struct {
+	DuplicateOne  string
 	Drives        []FullDrive
 	Choices       []string
 	Owner, Status string
@@ -188,6 +189,18 @@ func (f *fullWindow) tick() {
 			}
 		}
 		f.syncExplorer(v.Drives)
+		if v.DuplicateOne != "" && f.h != 0 {
+			f.busy = true
+			msg := trayUTF(strings.Replace([]string{"Tài khoản này đã kết nối ở ổ %s. Bạn muốn chọn một tài khoản Microsoft khác?", "This account is already connected as drive %s. Choose a different Microsoft account?", "此账号已连接到 %s 盘。是否选择其他 Microsoft 账号？"}[f.lang], "%s", v.DuplicateOne, 1))
+			title := trayUTF("HND CloudDrive · OneDrive")
+			answer, _, _ := trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x24)
+			runtime.KeepAlive(msg)
+			runtime.KeepAlive(title)
+			f.busy = false
+			if answer == 6 {
+				f.start(616)
+			}
+		}
 		f.resumeOpens()
 		if f.page*2 >= len(v.Drives) {
 			f.page = 0
