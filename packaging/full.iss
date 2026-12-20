@@ -30,7 +30,7 @@ AppMutex=Local\HNDCloudDriveFull
 RestartApplications=no
 
 [Messages]
-ReadyLabel1=Install HND CloudDrive Full for this user. This gives read and write access to My Drive. Deleting files affects Google Drive. Use your own Desktop OAuth JSON. If missing, WinFsp will be downloaded and installed with Windows approval.
+ReadyLabel1=Install HND CloudDrive Full for this user. This gives read and write access to My Drive. Deleting files affects Google Drive. Sign in with Google after setup. Source builds without an integrated client require your own Desktop OAuth JSON. If missing, WinFsp will be downloaded and installed with Windows approval.
 FinishedHeadingLabel=HND CloudDrive Full is ready
 
 [Files]

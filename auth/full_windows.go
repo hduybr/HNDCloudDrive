@@ -163,7 +163,9 @@ func AuthorizeFull(ctx context.Context, path string, open func(string) error) (*
 		return nil, e
 	}
 	var client []byte
-	if path == "" && len(accounts) > 0 {
+	if path == "" && HasDesktopClient() {
+		client = []byte(releaseDesktop)
+	} else if path == "" && len(accounts) > 0 {
 		client = accounts[0].Client
 	} else {
 		if !filepath.IsAbs(path) || len(filepath.VolumeName(path)) != 2 {

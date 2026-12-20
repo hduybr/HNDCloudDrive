@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.72"
+const Version = "0.1.0-dev.73"
 
 var BuildStamp = "unstamped"
 
@@ -68,10 +68,15 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			return wincloud.FullView{Exit: true}
 		}
 	}
+	if action.Command == 612 {
+		if launch("https://hduybr.github.io/HNDCloudDrive/privacy.html") != nil {
+			result.Status = "Không mở được chính sách quyền riêng tư."
+		}
+	}
 	if action.Command == 603 {
 		a, e := auth.AuthorizeFull(ctx, action.Path, browser)
 		if e != nil {
-			result.Status = "Chưa đăng nhập được. Kiểm tra JSON Desktop, quyền Drive và tài khoản thử."
+			result.Status = "Chưa kết nối được. Hãy kiểm tra mạng và quyền Drive. Nếu Google chặn ứng dụng, hãy dừng và kiểm tra bản phát hành."
 		} else {
 			action.Letter = a.Letter
 			action.Command = 605
@@ -83,7 +88,11 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		return wincloud.FullView{Status: "Không đọc được hồ sơ đã lưu. Dữ liệu vẫn được giữ nguyên."}
 	}
 	if len(accounts) == 0 && result.Status == "" {
-		result.Status = "Chọn Đăng nhập Google và mở tệp JSON OAuth Desktop của bạn. Ứng dụng cần quyền toàn bộ Drive."
+		if auth.HasDesktopClient() {
+			result.Status = "Chọn Đăng nhập Google để mở trình duyệt. Bạn sẽ chọn tài khoản và cấp quyền đọc, sửa, tạo, xóa tệp trên Drive."
+		} else {
+			result.Status = "Bản tự biên dịch. Chọn Đăng nhập Google và mở tệp JSON OAuth Desktop của bạn."
+		}
 	}
 	for _, a := range accounts {
 		l := a.Letter
@@ -175,7 +184,7 @@ func main() {
 		title += " · " + t.Format("02/01/2006 15:04:05") + " ICT"
 	}
 	c := controller{mounts: map[string]*mount{}, notes: map[string]string{}, retry: map[string]time.Time{}}
-	if wincloud.RunFullPanel(title, c.run) != nil {
+	if wincloud.RunFullPanel(title, auth.HasDesktopClient(), c.run) != nil {
 		os.Exit(1)
 	}
 }

@@ -1,5 +1,5 @@
-# Windows x64. Build a clean, user-configured Full installer.
-param([string]$Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")
+# Windows x64. Build Full. Only supply a dedicated, distributable Desktop app client.
+param([string]$Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", [string]$PublicDesktopJson = "")
 $ErrorActionPreference='Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
@@ -33,8 +33,45 @@ try {
     if($LASTEXITCODE){throw 'Windows checks failed'}
     $stamp=[DateTimeOffset]::Now.ToOffset([TimeSpan]::FromHours(7)).ToString('yyyy-MM-ddTHH:mm:sszzz')
     $out='dist\HNDCloudDrive-Full.exe'
-    go build -buildvcs=true -trimpath "-ldflags=-H=windowsgui -X main.BuildStamp=$stamp" -o $out ./cmd/full
-    if($LASTEXITCODE){throw 'Build failed'}
+    $options=@()
+    $mode='user-configured'
+    $temp=$null
+    try {
+        if ($PublicDesktopJson) {
+            if (!(Test-Path -LiteralPath $PublicDesktopJson -PathType Leaf)) {throw 'Desktop config unavailable'}
+            try {
+                $sourceJson=[IO.File]::ReadAllText((Resolve-Path -LiteralPath $PublicDesktopJson).Path) | ConvertFrom-Json
+            } catch {throw 'Invalid Desktop config'}
+            $client=$sourceJson.installed
+            if ($sourceJson.web -or $client.client_id -cnotmatch '^[0-9]+-[a-z0-9_-]+\.apps\.googleusercontent\.com$' -or
+                $client.client_secret -cnotmatch '^[A-Za-z0-9_-]{10,200}$') { throw 'Expected a public Windows Desktop client' }
+            # No account, token, project metadata or endpoint is carried over.
+            $minimal=@{installed=@{client_id=$client.client_id;client_secret=$client.client_secret}} | ConvertTo-Json -Compress
+            $temp=New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ('hnd-build-'+[guid]::NewGuid().ToString('N')))
+            $src=(Resolve-Path 'auth\desktop_windows.go').Path
+            $generated=Join-Path $temp.FullName 'desktop_windows.go'
+            $overlay=Join-Path $temp.FullName 'overlay.json'
+            $utf8=[Text.UTF8Encoding]::new($false)
+            $template=[IO.File]::ReadAllText($src)
+            $marker='var releaseDesktop = ""'
+            if (!$template.Contains($marker)) { throw 'Desktop template mismatch' }
+            $code=$template.Replace($marker,('var releaseDesktop = '+[char]96+$minimal+[char]96))
+            [IO.File]::WriteAllText($generated,$code,$utf8)
+            $replace=@{}
+            $replace[$src]=$generated
+            [IO.File]::WriteAllText($overlay,(@{Replace=$replace}|ConvertTo-Json -Depth 4),$utf8)
+            $options=@("-overlay=$overlay")
+            $mode='integrated-desktop'
+        }
+        go build @options -buildvcs=true -trimpath "-ldflags=-H=windowsgui -X main.BuildStamp=$stamp" -o $out ./cmd/full
+        if($LASTEXITCODE){throw 'Build failed'}
+        if ($PublicDesktopJson) {
+            $binary=[Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path $out)))
+            if (!$binary.Contains($minimal)) {throw 'Missing integrated Desktop client'}
+        }
+    } finally {
+        if($temp){ Remove-Item -LiteralPath $temp.FullName -Recurse -Force }
+    }
     Copy-Item -LiteralPath (Join-Path (go env GOROOT) 'LICENSE') -Destination dist\GO-LICENSE.txt
     & $Compiler /Q "/DVersion=$version" "/DBuildNo=$build" "/DStamp=$stamp" packaging\full.iss
     if($LASTEXITCODE){throw 'Inno Setup failed'}

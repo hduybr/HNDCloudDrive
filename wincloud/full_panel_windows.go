@@ -25,13 +25,14 @@ type FullView struct {
 	Exit    bool
 }
 type fullWindow struct {
-	h        uintptr
-	controls map[int]uintptr
-	run      func(FullAction) FullView
-	rows     []string
-	result   chan FullView
-	busy     bool
-	next     time.Time
+	integrated bool
+	h          uintptr
+	controls   map[int]uintptr
+	run        func(FullAction) FullView
+	rows       []string
+	result     chan FullView
+	busy       bool
+	next       time.Time
 }
 
 var fullActive *fullWindow
@@ -50,7 +51,7 @@ func (f *fullWindow) start(id int) {
 	if i >= 0 && i < len(f.rows) {
 		act.Letter = f.rows[i][:1]
 	}
-	if id == 603 && len(f.rows) == 0 {
+	if id == 603 && !f.integrated && len(f.rows) == 0 {
 		act.Path = chooseViewerJSON(f.h, previewVietnamese)
 		if act.Path == "" {
 			return
@@ -128,7 +129,7 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case 0x111:
 			id := int(w & 65535)
 			if l != 0 && l == f.controls[id] {
-				if id >= 603 && id <= 611 && id != 608 && w>>16 == 0 {
+				if id >= 603 && id <= 612 && id != 608 && w>>16 == 0 {
 					f.start(id)
 				}
 				if id == 601 && w>>16 == 2 {
@@ -150,7 +151,7 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 	r, _, _ := trayDef.Call(h, uintptr(msg), w, l)
 	return r
 }
-func RunFullPanel(title string, run func(FullAction) FullView) error {
+func RunFullPanel(title string, integrated bool, run func(FullAction) FullView) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	mutex, e := windows.CreateMutex(nil, false, trayUTF("Local\\"+fullClass))
@@ -177,11 +178,11 @@ func RunFullPanel(title string, run func(FullAction) FullView) error {
 		return errors.New("class")
 	}
 	defer runtime.KeepAlive(name)
-	h := wuCreateWindow(fullClass, title, 0xca0000, -2147483648, 0, 730, 423, 0, 0, instance)
+	h := wuCreateWindow(fullClass, title, 0xca0000, -2147483648, 0, 730, 470, 0, 0, instance)
 	if h == 0 {
 		return errors.New("window")
 	}
-	f := &fullWindow{h: h, run: run, result: make(chan FullView, 1), controls: map[int]uintptr{}}
+	f := &fullWindow{h: h, integrated: integrated, run: run, result: make(chan FullView, 1), controls: map[int]uintptr{}}
 	font, _, _ := windows.NewLazySystemDLL("gdi32.dll").NewProc("GetStockObject").Call(17)
 	for _, c := range []struct {
 		id                  int
@@ -200,6 +201,8 @@ func RunFullPanel(title string, run func(FullAction) FullView) error {
 		{609, "BUTTON", "Mục dùng chung…", 18, 254, 170, 35, 0x10000},
 		{610, "BUTTON", "Đồng bộ ngoại tuyến…", 198, 254, 222, 35, 0x10000},
 		{611, "BUTTON", "Mở thư mục ngoại tuyến", 430, 254, 264, 35, 0x10000},
+		{612, "BUTTON", "Quyền riêng tư", 18, 368, 145, 32, 0x10000},
+		{613, "STATIC", "Kết nối trực tiếp với Google. Phiên và bộ đệm lưu trên máy này.\r\nChỉ cấp quyền cho ứng dụng bạn tin cậy.", 178, 366, 516, 43, 0},
 		{608, "STATIC", "Thay đổi trong ổ đĩa sẽ cập nhật Google Drive, kể cả thao tác xóa. Nút × thu nhỏ cửa sổ.\r\nĐóng tệp đang sửa trước khi ngắt ổ. Dùng nút Thoát ứng dụng để dừng các ổ đĩa.", 18, 307, 678, 55, 0},
 	} {
 		ctrl := wuCreateWindow(c.class, c.text, 0x50000000|c.style, c.x, c.y, c.width, c.height, h, uintptr(c.id), instance)

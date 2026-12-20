@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.73 - 2026-12-20
+
+- Integrate a dedicated public Google Desktop OAuth client into the official Windows installer at build time. Start browser sign-in without a JSON chooser, preserve existing profiles and add privacy information in the app. Google approval for broad use is pending.
+
 ## 0.1.0-dev.72 - 2026-12-20
 
 - Reject Windows reserved names consistently before offline reconciliation, including device names with extensions, superscript digits and control characters. The previous check behaved differently on Windows 10 and Windows Server. Use this build instead of dev.71.
