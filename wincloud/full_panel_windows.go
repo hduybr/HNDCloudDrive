@@ -25,6 +25,7 @@ type FullQuota struct {
 	Used, Limit int64
 }
 type FullDrive struct {
+	MountDone                             <-chan struct{}
 	Letter, Title, Email, Status, Offline string
 	Shared, Mounted, Ready, Idle, Auto    bool
 	Quota                                 FullQuota
@@ -36,6 +37,9 @@ type FullView struct {
 	Exit          bool
 }
 type fullWindow struct {
+	opening                            map[string]time.Time
+	waiting                            map[string]openWait
+	openResult                         chan string
 	lang                               int
 	integrated                         bool
 	h                                  uintptr
@@ -62,6 +66,10 @@ func (f *fullWindow) invalidate() {
 	trayUser.NewProc("InvalidateRect").Call(f.h, 0, 0)
 }
 func (f *fullWindow) start(id int) {
+	if id == 604 {
+		f.openSelected()
+		return
+	}
 	if f.busy {
 		if id != 0 && f.progress == "" && f.pending.Command == 0 {
 			f.pending = FullAction{Command: id, Letter: f.selected}
@@ -120,6 +128,7 @@ func (f *fullWindow) start(id int) {
 		}
 	}
 	if id == 607 {
+		clear(f.waiting)
 		f.progress = "Đang kiểm tra hàng đợi trước khi thoát…"
 	}
 	f.busy = true
@@ -132,11 +141,21 @@ func (f *fullWindow) start(id int) {
 	if id == 606 {
 		f.progress = "Đang kiểm tra tệp chờ tải lên…"
 	}
-	go func() { f.result <- f.run(act) }()
+	go func() {
+		f.result <- f.run(act)
+		if f.h != 0 {
+			trayUser.NewProc("PostMessageW").Call(f.h, 0x8042, 0, 0)
+		}
+	}()
 }
 
 func (f *fullWindow) tick() {
 	select {
+	case letter := <-f.openResult:
+		if letter != "" {
+			f.view.Status = "Chưa mở được ổ đĩa."
+			f.invalidate()
+		}
 	case v := <-f.result:
 		f.busy = false
 		f.next = time.Now().Add(3 * time.Second)
@@ -149,6 +168,7 @@ func (f *fullWindow) tick() {
 		}
 		f.progress = ""
 		f.view = v
+		f.resumeOpens()
 		if f.page*2 >= len(v.Drives) {
 			f.page = 0
 		}
@@ -193,7 +213,7 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			return 0
 		case 0x14:
 			return 1
-		case 0x113:
+		case 0x113, 0x8042:
 			f.tick()
 			return 0
 		case 0x10:

@@ -172,7 +172,7 @@ func (f *fullWindow) hit(x, y int) int {
 func (f *fullWindow) open(d FullDrive) {
 	f.selected = d.Letter
 	if d.Mounted {
-		f.start(604)
+		f.requestOpen(d)
 	} else if !d.Shared {
 		f.start(605)
 	}

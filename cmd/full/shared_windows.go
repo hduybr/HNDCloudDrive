@@ -177,6 +177,6 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 				v.Status = "Hãy chọn ổ My Drive của tài khoản."
 			}
 		}
-		v.Drives = append(v.Drives, wincloud.FullDrive{Letter: l, Title: s.root.Name, Email: m.account.Email, Status: label, Ready: label == "Chỉ đọc", Mounted: true, Shared: true})
+		v.Drives = append(v.Drives, wincloud.FullDrive{MountDone: m.done, Letter: l, Title: s.root.Name, Email: m.account.Email, Status: label, Ready: label == "Chỉ đọc", Mounted: true, Shared: true})
 	}
 }

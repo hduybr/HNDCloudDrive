@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.78"
+const Version = "0.1.0-dev.79"
 
 var BuildStamp = "unstamped"
 
@@ -169,6 +169,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		}
 		auto := c.auto[a.Key()]
 		card := wincloud.FullDrive{Letter: l, Email: a.Email, Status: label, Mounted: m != nil, Ready: ready, Idle: idle, Auto: auto != nil && auto.enabled, Offline: offline}
+		if m != nil {
+			card.MountDone = m.done
+		}
 		if c.jobs[l] != nil {
 			card.Idle = false
 			card.Status = "Đang đồng bộ ngoại tuyến…"

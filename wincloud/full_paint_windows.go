@@ -5,6 +5,7 @@ package wincloud
 import (
 	"bytes"
 	_ "embed"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -75,7 +76,16 @@ func (a *panelImages) load() error {
 	if e := a.disks[0].load(blueDrive, 0xffffff); e != nil {
 		return e
 	}
-	return a.disks[1].load(tealDrive, 0xffffff)
+	if e := a.disks[1].load(tealDrive, 0xffffff); e != nil {
+		return e
+	}
+	for i := range a.disks {
+		if a.disks[i].header.w <= diskW || -a.disks[i].header.h <= diskH {
+			return errors.New("drive artwork too small")
+		}
+		a.disks[i].prepareDisk()
+	}
+	return nil
 }
 
 var panelGDI = windows.NewLazySystemDLL("gdi32.dll")
@@ -137,9 +147,15 @@ func (f *fullWindow) paint() {
 	defer trayUser.NewProc("EndPaint").Call(f.h, uintptr(unsafe.Pointer(&ps)))
 	mem, _, _ := panelGDI.NewProc("CreateCompatibleDC").Call(dc)
 	defer panelGDI.NewProc("DeleteDC").Call(mem)
-	bitmap, _, _ := panelGDI.NewProc("CreateCompatibleBitmap").Call(dc, panelW*2, panelH*2)
+	var ptr unsafe.Pointer
+	dibInfo := struct {
+		header  panelBitmap
+		palette uint32
+	}{header: panelBitmap{size: 40, w: panelW * 2, h: -panelH * 2, planes: 1, bits: 32}}
+	bitmap, _, _ := panelGDI.NewProc("CreateDIBSection").Call(dc, uintptr(unsafe.Pointer(&dibInfo)), 0, uintptr(unsafe.Pointer(&ptr)), 0, 0)
+	runtime.KeepAlive(&dibInfo)
 	defer panelGDI.NewProc("DeleteObject").Call(bitmap)
-	if mem == 0 || bitmap == 0 {
+	if mem == 0 || bitmap == 0 || ptr == nil {
 		return
 	}
 	old, _, _ := panelGDI.NewProc("SelectObject").Call(mem, bitmap)
@@ -202,7 +218,7 @@ func (f *fullWindow) paint() {
 			g.box(x+201, 79, 30, 26, 13, 0xe4efff, 0xe4efff)
 		}
 		g.text(x+201, 74, 30, 29, 18, 700, muted, 1, "···")
-		g.pic(&f.images.disks[i], x+62, 93, 116, 84)
+		f.images.disks[i].blitDisk(unsafe.Slice((*byte)(ptr), panelW*panelH*16), x+62, 93)
 		if !d.Ready {
 			g.box(x+151, 151, 10, 10, 5, 0x8793a2, white)
 		}
@@ -329,4 +345,35 @@ func (f *fullWindow) paintAbout(g panelCanvas) {
 	}
 	g.box(211, 272, 112, 34, 17, accent, accent)
 	g.text(211, 272, 112, 34, 14, 600, white, 1, f.tr("Đóng"))
+}
+
+// Cache disks at the backing surface resolution. GDI draws the rest of
+// the panel, but disk pixels do not depend on driver-specific DIB scaling.
+const diskW, diskH = 232, 168
+
+func (p *panelPicture) prepareDisk() {
+	w, h := int(p.header.w), -int(p.header.h)
+	dst := make([]byte, diskW*diskH*4)
+	for y := 0; y < diskH; y++ {
+		for x := 0; x < diskW; x++ {
+			sx, sy := (2*x+1)*w-diskW, (2*y+1)*h-diskH
+			ix, iy := sx/(2*diskW), sy/(2*diskH)
+			ax, ay := sx%(2*diskW), sy%(2*diskH)
+			for c := 0; c < 4; c++ {
+				at := (iy*w+ix)*4 + c
+				mix := func(i int) int { return int(p.pixels[i])*(2*diskW-ax) + int(p.pixels[i+4])*ax }
+				dst[(y*diskW+x)*4+c] = byte((mix(at)*(2*diskH-ay) + mix(at+4*w)*ay) / (4 * diskW * diskH))
+			}
+		}
+	}
+	p.pixels = dst
+	p.header.w = diskW
+	p.header.h = -diskH
+}
+func (p *panelPicture) blitDisk(dst []byte, x, y int) {
+	panelGDI.NewProc("GdiFlush").Call()
+	for row := 0; row < diskH; row++ {
+		at := ((y*2+row)*panelW*2 + x*2) * 4
+		copy(dst[at:at+diskW*4], p.pixels[row*diskW*4:(row+1)*diskW*4])
+	}
 }

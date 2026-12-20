@@ -1,0 +1,53 @@
+//go:build windows && amd64
+
+package wincloud
+
+import (
+	"testing"
+	"time"
+)
+
+func TestFullDiskPaint(t *testing.T) {
+	var img panelImages
+	if err := img.load(); err != nil {
+		t.Fatal(err)
+	}
+	b := make([]byte, panelW*panelH*16)
+	for i, d := range img.disks {
+		x := 81 + 255*i
+		d.blitDisk(b, x, 93)
+		at := ((2*93+diskH/2)*panelW*2 + x*2 + diskW/2) * 4
+		if b[at+2] > 100 || b[at+1] < 80 || b[at] < 120 {
+			t.Fatalf("missing cloud %d", i)
+		}
+	}
+}
+func TestFullOpenDuringLogin(t *testing.T) {
+	done := make(chan struct{})
+	d := FullDrive{Letter: "Y", Mounted: true, MountDone: done}
+	f := fullWindow{busy: true, progress: "OAuth", view: FullView{Drives: []FullDrive{d}}}
+	f.open(d)
+	if len(f.waiting) != 1 || f.pending.Command != 0 {
+		t.Fatal("open lost behind login")
+	}
+	limit := f.waiting["Y"].until
+	f.resumeOpens()
+	if f.waiting["Y"].until != limit {
+		t.Fatal("retry reset deadline")
+	}
+	f.view.Drives[0].MountDone = make(chan struct{})
+	f.resumeOpens()
+	if len(f.waiting) != 0 {
+		t.Fatal("retargeted stale request")
+	}
+	f.waiting["Y"] = openWait{d, time.Now().Add(-time.Second)}
+	f.resumeOpens()
+	if len(f.waiting) != 0 || f.view.Status != "Chưa mở được ổ đĩa." {
+		t.Fatal("timeout")
+	}
+	close(done)
+	f.open(d)
+	if len(f.waiting) != 0 {
+		t.Fatal("closed session")
+	}
+}

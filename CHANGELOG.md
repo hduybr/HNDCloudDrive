@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.79 - 2026-12-20
+
+- Cache and draw both drive images directly in the panel buffer. Open a mounted drive without waiting for another account's sign-in or quota checks. Discard pending requests when the mount changes.
+
 ## 0.1.0-dev.78 - 2026-12-20
 
 - Identify mounted accounts in This PC by email and a per-user drive icon. Read-only shares use an RO prefix.
