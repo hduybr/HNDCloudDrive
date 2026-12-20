@@ -1,0 +1,217 @@
+//go:build windows && amd64
+
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"golang.org/x/sys/windows"
+	"hnd/clouddrive/auth"
+)
+
+const engineHash = "a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad80c7"
+
+var errMount = errors.New("drive not ready")
+
+type mount struct {
+	account        *auth.FullAccount
+	addr, password string
+	done           chan struct{}
+	cmd            *exec.Cmd
+}
+type cacheStats struct {
+	UploadsInProgress, UploadsQueued, ErroredFiles int
+	OutOfSpace                                     bool
+}
+
+func (s cacheStats) busy() bool {
+	return s.UploadsInProgress+s.UploadsQueued+s.ErroredFiles > 0 || s.OutOfSpace
+}
+
+func enginePath() (string, error) {
+	app, e := os.Executable()
+	if e != nil {
+		return "", e
+	}
+	file := filepath.Join(filepath.Dir(app), "rclone.exe")
+	f, e := os.Open(file)
+	if e != nil {
+		return "", e
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, e = io.Copy(h, f); e != nil || hex.EncodeToString(h.Sum(nil)) != engineHash {
+		return "", errMount
+	}
+	return file, nil
+}
+func childEnv(a *auth.FullAccount) ([]string, error) {
+	cfg, e := a.Config()
+	if e != nil {
+		return nil, e
+	}
+	raw, e := json.Marshal(a.Token)
+	if e != nil {
+		return nil, e
+	}
+	var env []string
+	for _, key := range []string{"SYSTEMROOT", "WINDIR", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "SystemDrive", "USERNAME", "USERDOMAIN"} {
+		if val := os.Getenv(key); val != "" {
+			env = append(env, key+"="+val)
+		}
+	}
+	return append(env, "PATH="+filepath.Join(os.Getenv("SystemRoot"), "System32"),
+		"RCLONE_CONFIG_HND_TYPE=drive", "RCLONE_CONFIG_HND_SCOPE=drive",
+		"RCLONE_CONFIG_HND_CLIENT_ID="+cfg.ClientID, "RCLONE_CONFIG_HND_CLIENT_SECRET="+cfg.ClientSecret,
+		"RCLONE_CONFIG_HND_TOKEN="+string(raw)), nil
+}
+func occupied(letter string) bool {
+	if len(letter) != 1 || letter[0] < 'E' || letter[0] > 'Z' {
+		return true
+	}
+	mask, e := windows.GetLogicalDrives()
+	if e != nil || mask&(1<<(letter[0]-'A')) != 0 {
+		return true
+	}
+	n, _ := windows.UTF16PtrFromString(letter + ":")
+	var buf [2048]uint16
+	_, e = windows.QueryDosDevice(n, &buf[0], uint32(len(buf)))
+	return !errors.Is(e, windows.ERROR_FILE_NOT_FOUND)
+}
+func startMount(a *auth.FullAccount) (*mount, error) {
+	path, e := enginePath()
+	if e != nil {
+		return nil, e
+	}
+	env, e := childEnv(a)
+	if e != nil {
+		return nil, e
+	}
+	base, e := os.UserCacheDir()
+	if e != nil {
+		return nil, e
+	}
+	cache := filepath.Join(base, "HNDCloudDrive-Full", "cache", a.Key())
+	if e = os.MkdirAll(cache, 0700); e != nil {
+		return nil, e
+	}
+	for _, dir := range []string{cache, filepath.Dir(cache)} {
+		info, err := os.Lstat(dir)
+		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			return nil, errMount
+		}
+	}
+	listener, e := net.Listen("tcp4", "127.0.0.1:0")
+	if e != nil {
+		return nil, e
+	}
+	m := &mount{account: a, addr: listener.Addr().String(), password: rand.Text() + rand.Text(), done: make(chan struct{})}
+	listener.Close()
+	if occupied(a.Letter) {
+		return nil, errMount
+	}
+	args := []string{"mount", "hnd:", a.Letter + ":", "--config", "NUL", "--cache-dir", cache, "--volname", "HND Google Drive " + a.Letter,
+		"--vfs-cache-mode", "full", "--vfs-cache-min-free-space", "1Gi", "--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
+		"--vfs-write-back", "2s", "--dir-cache-time", "2m", "--poll-interval", "10s", "--drive-use-trash=true", "--drive-export-formats", "url",
+		"--drive-chunk-size", "16Mi", "--buffer-size", "8Mi", "--transfers", "4", "--rc", "--rc-addr", m.addr, "--no-console"}
+	cmd := exec.Command(path, args...)
+	cmd.Env = append(env, "RCLONE_RC_USER=hnd", "RCLONE_RC_PASS="+m.password)
+	cmd.Dir = filepath.Dir(path)
+	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
+	if e = cmd.Start(); e != nil {
+		return nil, e
+	}
+	cmd.Env = nil
+	m.cmd = cmd
+	go func() { _ = cmd.Wait(); close(m.done) }()
+	return m, nil
+}
+func (m *mount) alive() bool {
+	select {
+	case <-m.done:
+		return false
+	default:
+		return true
+	}
+}
+func (m *mount) call(method string, out any) error {
+	if !m.alive() {
+		return errMount
+	}
+	client := http.Client{Transport: &http.Transport{DisableKeepAlives: true}, Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errMount }}
+	req, e := http.NewRequest("POST", "http://"+m.addr+"/"+method, strings.NewReader("{}"))
+	if e != nil {
+		return e
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.SetBasicAuth("hnd", m.password)
+	res, e := client.Do(req)
+	if e != nil {
+		return e
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return errMount
+	}
+	if out == nil {
+		return nil
+	}
+	return json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(out)
+}
+func (m *mount) stats() (cacheStats, error) {
+	var reply struct{ DiskCache *cacheStats }
+	if m.call("vfs/stats", &reply) != nil || reply.DiskCache == nil {
+		return cacheStats{}, errMount
+	}
+	return *reply.DiskCache, nil
+}
+func (m *mount) stop() error {
+	if !m.alive() {
+		return nil
+	}
+	s, e := m.stats()
+	if e != nil || s.busy() {
+		return errMount
+	}
+	var active struct{ InUse int }
+	if m.call("vfs/stats", &active) != nil || active.InUse > 1 {
+		return errMount
+	}
+	_ = m.call("core/quit", nil)
+	select {
+	case <-m.done:
+		return nil
+	case <-time.After(6 * time.Second):
+		return errMount
+	}
+}
+func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
+	if occupied(a.Letter) {
+		return nil, "Ổ " + a.Letter + ": đang bận. Đóng ứng dụng đang dùng ổ rồi kết nối lại."
+	}
+	if e := a.Refresh(ctx); e != nil {
+		if errors.Is(e, auth.ErrReauthorize) {
+			return nil, "Cần đăng nhập lại đúng tài khoản."
+		}
+		return nil, "Chưa xác minh được tài khoản. Kiểm tra kết nối mạng."
+	}
+	m, e := startMount(a)
+	if e != nil {
+		return nil, "Không khởi động được ổ. Kiểm tra WinFsp và bộ cài."
+	}
+	return m, fmt.Sprintf("Đang gắn ổ %s: …", a.Letter)
+}

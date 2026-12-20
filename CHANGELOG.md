@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.70 - 2026-12-20
+
+- Introduce Full for My Drive with independent account letters, on-demand cache, recursive folders, native Google document links and asynchronous writes. See [setup and safety](docs/full.md).
+
 ## 0.1.0-dev.69 - 2026-12-20
 
 - Recognize the pinned volume GUID and DOS path for Z: and clean up the exact mapping created by this process. Restore the verified local folder before online checks.

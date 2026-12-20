@@ -87,3 +87,7 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## HND CloudDrive Full
+
+This installer distributes the official [rclone v1.76.1](https://github.com/rclone/rclone/releases/tag/v1.76.1) Windows executable and its upstream rclone-README.txt with the MIT license and attribution. [WinFsp](https://winfsp.dev/) is installed separately under its own license.

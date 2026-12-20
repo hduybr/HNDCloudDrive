@@ -2,7 +2,13 @@
 
 [English](README.md) · [Kiến trúc](docs/design.md) · [Kết quả thử nghiệm](docs/validation.md)
 
-HND CloudDrive dành cho Windows x64. Workspace đồng bộ một thư mục riêng, còn Viewer giúp duyệt thông tin trên Google Drive. Tính năng tích hợp toàn bộ My Drive trong File Explorer vẫn đang phát triển.
+## [Tải HND CloudDrive Full dev.70 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.70/HNDCloudDrive-Full-0.1.0-dev.70-win-x64-Setup.exe)
+
+**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.70) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.70/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
+
+- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Đăng nhập Google** và mở JSON OAuth Desktop của bạn. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
+- My Drive dùng ổ Z:. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
+- **Xóa hoặc sửa tệp trong ổ sẽ thay đổi dữ liệu thật trên Drive.** Thử trên bản sao và giữ bản sao lưu riêng. Nút × thu nhỏ ứng dụng. Đóng các tệp đang sửa, chờ tải lên xong rồi chọn **Thoát ứng dụng** trước khi cập nhật. Workspace và Viewer là các bản riêng.
 
 ## [Tải Workspace dev.69 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.69/HNDCloudDrive-Workspace-0.1.0-dev.69-win-x64-Setup.exe)
 

@@ -2,7 +2,13 @@
 
 [Tiếng Việt](README.vi.md) · [Design](docs/design.md) · [Test results](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-HND CloudDrive is an experimental Google Drive client for Windows x64. Workspace syncs a dedicated local folder. The separate Viewer browses Drive metadata. The Cloud Files provider remains under development.
+## [Download HND CloudDrive Full dev.70 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.70/HNDCloudDrive-Full-0.1.0-dev.70-win-x64-Setup.exe)
+
+**Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.70) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.70/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
+
+- Wait for Workspace uploads to finish and close it to free Z:. Install Full and approve WinFsp if required. Choose **Đăng nhập Google** and your own Desktop OAuth JSON. The `drive` scope allows reading, creating, changing and deleting Drive files. Only proceed with a trusted project and installer.
+- My Drive appears on Z:. **+ Thêm tài khoản** adds Y: or another available letter. Recursive on-demand access replaces the Workspace 64-file and 5 MiB limits. Google documents open as links. Provider quotas and local cache space still apply.
+- **Edits and deletions affect your actual Drive.** Test with copies and keep independent backups. Closing the window minimizes it. Close files, wait for uploads, then select **Thoát ứng dụng** before updating. Workspace and Viewer are separate products.
 
 ## [Download Workspace dev.69 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.69/HNDCloudDrive-Workspace-0.1.0-dev.69-win-x64-Setup.exe)
 

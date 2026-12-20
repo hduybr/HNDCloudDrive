@@ -1,0 +1,156 @@
+//go:build windows && amd64
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"golang.org/x/sys/windows"
+	"hnd/clouddrive/auth"
+	"hnd/clouddrive/wincloud"
+)
+
+const Version = "0.1.0-dev.70"
+
+var BuildStamp = "unstamped"
+
+type controller struct {
+	mounts map[string]*mount
+	notes  map[string]string
+	retry  map[string]time.Time
+}
+
+func launch(target string) error {
+	p, e := windows.UTF16PtrFromString(target)
+	if e != nil {
+		return e
+	}
+	return windows.ShellExecute(0, nil, p, nil, nil, 1)
+}
+func browser(url string) error {
+	if !strings.HasPrefix(url, "https://accounts.google.com/") {
+		return auth.ErrFullAccount
+	}
+	return launch(url)
+}
+func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
+	ctx := context.Background()
+	var result wincloud.FullView
+	if action.Command == 607 {
+		for key, m := range c.mounts {
+			if m.stop() != nil {
+				result.Status = "Chưa thể thoát. Hãy đóng tệp đang mở và chờ tải lên hoàn tất."
+				break
+			}
+			delete(c.mounts, key)
+			delete(c.retry, key)
+			c.notes[key] = "Đã ngắt"
+		}
+		if len(c.mounts) == 0 {
+			return wincloud.FullView{Exit: true}
+		}
+	}
+	if action.Command == 603 {
+		a, e := auth.AuthorizeFull(ctx, action.Path, browser)
+		if e != nil {
+			result.Status = "Chưa đăng nhập được. Kiểm tra JSON Desktop, quyền Drive và tài khoản thử."
+		} else {
+			action.Letter = a.Letter
+			action.Command = 605
+			result.Status = "Đăng nhập thành công. Đã lưu phiên trên máy này."
+		}
+	}
+	accounts, e := auth.FullAccounts()
+	if e != nil {
+		return wincloud.FullView{Status: "Không đọc được hồ sơ đã lưu. Dữ liệu vẫn được giữ nguyên."}
+	}
+	if len(accounts) == 0 && result.Status == "" {
+		result.Status = "Chọn Đăng nhập Google và mở tệp JSON OAuth Desktop của bạn. Ứng dụng cần quyền toàn bộ Drive."
+	}
+	for _, a := range accounts {
+		l := a.Letter
+		m := c.mounts[l]
+		cmd := 0
+		if l == action.Letter {
+			cmd = action.Command
+		}
+		if m != nil && !m.alive() {
+			delete(c.mounts, l)
+			m = nil
+			c.notes[l] = "Lỗi gắn ổ. Kiểm tra WinFsp."
+			c.retry[l] = time.Now().Add(time.Minute)
+		}
+		if cmd == 606 || cmd == 605 {
+			if m != nil && m.stop() != nil {
+				result.Status = "Ổ đang bận hoặc có tệp chờ tải lên. Hãy thử lại sau."
+				cmd = 0
+			} else {
+				delete(c.mounts, l)
+				delete(c.retry, l)
+				c.notes[l] = "Đã ngắt"
+				m = nil
+			}
+		}
+		again, pending := c.retry[l]
+		if m == nil && (cmd == 605 || action.Command == 1 || pending && time.Now().After(again)) {
+			delete(c.retry, l)
+			m, c.notes[l] = connect(ctx, a)
+			if m != nil {
+				c.mounts[l] = m
+			} else {
+				c.retry[l] = time.Now().Add(time.Minute)
+			}
+		}
+		label := c.notes[l]
+		if m != nil {
+			s, e := m.stats()
+			if e != nil || !occupied(l) {
+				label = "Đang kết nối…"
+			} else {
+				switch {
+				case s.OutOfSpace:
+					label = "Thiếu dung lượng đệm"
+				case s.ErroredFiles > 0:
+					label = "Có lỗi tải lên. Giữ ổ kết nối."
+				case s.busy():
+					label = fmt.Sprintf("Đang tải lên %d tệp", s.UploadsQueued+s.UploadsInProgress)
+				default:
+					label = "Đã gắn ổ · Không có tệp chờ tải lên"
+				}
+				if cmd == 604 {
+					if launch(l+":\\") != nil {
+						result.Status = "Chưa mở được ổ đĩa."
+					}
+				}
+			}
+		} else if cmd == 604 {
+			result.Status = "Chọn Kết nối lại để gắn ổ."
+		}
+		result.Rows = append(result.Rows, l+":     "+a.Email+"      ·      "+label)
+	}
+	if result.Status == "" {
+		result.Status = "My Drive  ·  Tệp được tải khi mở. Google Tài liệu, Trang tính và Trang trình bày mở trong trình duyệt."
+	}
+	return result
+}
+func main() {
+	if len(os.Args) > 1 {
+		if len(os.Args) == 2 && os.Args[1] == "--version" {
+			fmt.Println(Version, BuildStamp)
+			return
+		}
+		os.Exit(2)
+	}
+	title := "HND CloudDrive · " + Version
+	if t, e := time.Parse(time.RFC3339, BuildStamp); e == nil {
+		title += " · " + t.Format("02/01/2006 15:04:05") + " ICT"
+	}
+	c := controller{mounts: map[string]*mount{}, notes: map[string]string{}, retry: map[string]time.Time{}}
+	if wincloud.RunFullPanel(title, c.run) != nil {
+		os.Exit(1)
+	}
+}
