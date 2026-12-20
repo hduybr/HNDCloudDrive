@@ -145,9 +145,10 @@ func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 		return nil, errMount
 	}
 	args := []string{"mount", "hnd:", a.Letter + ":", "--config", "NUL", "--cache-dir", cache,
-		"--vfs-cache-mode", "full", "--vfs-cache-min-free-space", "1Gi", "--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
+		"--vfs-cache-mode", "full", "--vfs-cache-min-free-space", "3Gi", "--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
 		"--vfs-write-back", "2s", "--dir-cache-time", "2m", "--poll-interval", "10s", "--drive-use-trash=true", "--drive-export-formats", "url",
-		"--drive-chunk-size", "16Mi", "--buffer-size", "8Mi", "--transfers", "4", "--rc", "--rc-addr", m.addr, "--no-console"}
+		"--buffer-size", "8Mi", "--transfers", "4", "--rc", "--rc-addr", m.addr, "--no-console"}
+	args = transferArgs(args, false)
 	if root != nil {
 		args = append(args, "--read-only")
 		if root.ID == "" {

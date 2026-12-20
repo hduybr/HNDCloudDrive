@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -193,6 +194,17 @@ func syncFailure(err error) error {
 	return errMount
 }
 
+// Keep the four-transfer default. Larger blocks reduce upload requests;
+// each active upload can buffer one block. Only offline Drive copies
+// use a lower parallel-read threshold, never interactive VFS reads.
+func transferArgs(args []string, offlineGoogle bool) []string {
+	args = append(args, "--drive-chunk-size", "32Mi", "--onedrive-chunk-size", "20Mi")
+	if offlineGoogle {
+		args = append(args, "--multi-thread-cutoff", "128Mi")
+	}
+	return args
+}
+
 func bisyncArgs(remote, dir, state, backup string, initial bool) []string {
 	args := []string{"bisync", remote, dir, "--workdir", state, "--backup-dir2", backup,
 		"--max-delete", "0", "--conflict-resolve", "none", "--conflict-loser", "num", "--compare", "size,modtime,checksum",
@@ -299,7 +311,8 @@ func reconcile(engine string, env []string, remote, base string, automatic bool)
 		return e
 	}
 	defer os.Remove(backup) // Only succeeds for an empty history directory.
-	if _, err := command(bisyncArgs(remote, dir, state, backup, first)...).Output(); err != nil {
+	args := transferArgs(bisyncArgs(remote, dir, state, backup, first), slices.Contains(env, "RCLONE_CONFIG_HND_TYPE=drive"))
+	if _, err := command(args...).Output(); err != nil {
 		return syncFailure(err)
 	}
 

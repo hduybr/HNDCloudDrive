@@ -73,3 +73,15 @@ func TestFullOfflineNames(t *testing.T) {
 		}
 	}
 }
+
+func TestTransferPolicy(t *testing.T) {
+	for _, google := range []bool{true, false} {
+		args := transferArgs([]string{"bisync"}, google)
+		if slices.Contains(args, "--multi-thread-cutoff") != google || (google && !slices.Contains(args, "128Mi")) {
+			t.Fatal(args)
+		}
+		if !slices.Contains(args, "20Mi") || !slices.Contains(args, "32Mi") || slices.Contains(args, "--transfers") {
+			t.Fatal(args)
+		}
+	}
+}
