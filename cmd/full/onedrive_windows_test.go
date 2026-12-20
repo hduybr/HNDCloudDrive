@@ -113,3 +113,30 @@ func TestOneDriveAccountChooser(t *testing.T) {
 		t.Fatal("must allow reconnect")
 	}
 }
+
+func TestMSRetryAfter(t *testing.T) {
+	if msDelay("32", 0) != 32*time.Second || msDelay("", 2) != 20*time.Second {
+		t.Fatal("delay")
+	}
+	orig := http.DefaultTransport
+	defer func() { http.DefaultTransport = orig }()
+	calls := 0
+	http.DefaultTransport = mockDriveRead(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if calls == 2 {
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"id":"new","driveType":"personal"}`))}, nil
+		}
+		return &http.Response{StatusCode: 429, Header: http.Header{"Retry-After": {"1"}}, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	start := time.Now()
+	if d, e := msInfo(ctx, testMS().Token); e != nil || d.ID != "new" || calls != 2 || time.Since(start) < time.Second {
+		t.Fatal("recovery")
+	}
+	short, stop := context.WithTimeout(ctx, time.Millisecond)
+	defer stop()
+	if _, e := msInfo(short, testMS().Token); e != errMSLimited || calls != 3 {
+		t.Fatal("deadline")
+	}
+}

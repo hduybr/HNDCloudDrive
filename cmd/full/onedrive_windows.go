@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -70,7 +71,40 @@ type oneDriveInfo struct {
 	Quota         struct{ Used, Total int64 }
 }
 
+var errMSLimited = errors.New("Microsoft Graph throttled")
+
+func msDelay(header string, attempt int) time.Duration {
+	if n, e := strconv.ParseUint(strings.TrimSpace(header), 10, 32); e == nil {
+		if n == 0 {
+			return time.Second
+		}
+		return time.Duration(n) * time.Second
+	}
+	if at, e := http.ParseTime(header); e == nil && time.Until(at) > time.Second {
+		return time.Until(at)
+	}
+	return (5 * time.Second) << min(attempt, 5)
+}
 func graphRead(ctx context.Context, t *oauth2.Token, path string, out any) error {
+	for attempt := 0; ; attempt++ {
+		var delay time.Duration
+		e := graphOnce(ctx, t, path, out, attempt, &delay)
+		if e != errMSLimited || attempt >= 6 {
+			return e
+		}
+		if end, ok := ctx.Deadline(); !ok || time.Until(end) <= delay {
+			return e
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+func graphOnce(ctx context.Context, t *oauth2.Token, path string, out any, attempt int, delay *time.Duration) error {
 	req, e := http.NewRequestWithContext(ctx, http.MethodGet, "https://graph.microsoft.com/v1.0/me"+path, nil)
 	if e != nil {
 		return errMount
@@ -82,6 +116,10 @@ func graphRead(ctx context.Context, t *oauth2.Token, path string, out any) error
 		return errMount
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusTooManyRequests {
+		*delay = msDelay(res.Header.Get("Retry-After"), attempt)
+		return errMSLimited
+	}
 	if res.StatusCode == 401 {
 		return auth.ErrReauthorize
 	}
@@ -119,7 +157,7 @@ func (c *controller) authorizeOneDrive(ctx context.Context) (*auth.FullAccount, 
 	if e != nil {
 		return nil, e
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
 	defer cancel()
 	raw, e := runMS(ctx, engine, isolatedEnv(), "authorize", "onedrive", "--config", "NUL", "--onedrive-access-scopes", msScopes, "--onedrive-auth-url", msChooser)
 	if e != nil {
@@ -131,8 +169,8 @@ func (c *controller) authorizeOneDrive(ctx context.Context) (*auth.FullAccount, 
 		return nil, e
 	}
 	var profile struct{ Mail, UserPrincipalName string }
-	if graphRead(ctx, t, "?$select=mail,userPrincipalName", &profile) != nil {
-		return nil, errMount
+	if e = graphRead(ctx, t, "?$select=mail,userPrincipalName", &profile); e != nil {
+		return nil, e
 	}
 	email := profile.Mail
 	if email == "" {

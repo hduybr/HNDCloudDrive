@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.82"
+const Version = "0.1.0-dev.83"
 
 var BuildStamp = "unstamped"
 
@@ -90,7 +90,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			action = wincloud.FullAction{}
 		} else if e != nil {
 			result.Status = "Chưa kết nối được. Hãy kiểm tra mạng và quyền Drive. Nếu Google chặn ứng dụng, hãy dừng và kiểm tra bản phát hành."
-			if action.Command == 616 {
+			if e == errMSLimited {
+				result.Status = "Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau."
+			} else if action.Command == 616 {
 				result.Status = "Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft."
 			}
 		} else {
