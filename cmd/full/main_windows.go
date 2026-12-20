@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.80"
+const Version = "0.1.0-dev.81"
 
 var BuildStamp = "unstamped"
 
@@ -53,7 +53,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		c.jobs = map[string]chan error{}
 		c.results = map[string]string{}
 	}
-	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 605 || action.Command == 606 || action.Command == 609 || action.Command >= 1000) {
+	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 616 || action.Command == 605 || action.Command == 606 || action.Command == 609 || action.Command >= 1000) {
 		action.Command = 0
 		result.Status = "Đang đồng bộ ngoại tuyến. Vui lòng chờ hoàn tất."
 	}
@@ -76,13 +76,23 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			result.Status = "Không mở được chính sách quyền riêng tư."
 		}
 	}
-	if action.Command == 603 {
-		a, e := auth.AuthorizeFull(ctx, action.Path, browser)
+	if action.Command == 603 || action.Command == 616 {
+		var a *auth.FullAccount
+		var e error
+		if action.Command == 616 {
+			a, e = authorizeOneDrive(ctx)
+		} else {
+			a, e = auth.AuthorizeFull(ctx, action.Path, browser)
+		}
 		if e != nil {
 			result.Status = "Chưa kết nối được. Hãy kiểm tra mạng và quyền Drive. Nếu Google chặn ứng dụng, hãy dừng và kiểm tra bản phát hành."
+			if action.Command == 616 {
+				result.Status = "Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft."
+			}
 		} else {
 			action.Letter = a.Letter
 			action.Command = 605
+			result.Owner = a.Letter
 			result.Status = "Đăng nhập thành công. Đã lưu phiên trên máy này."
 		}
 	}
@@ -91,11 +101,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		return wincloud.FullView{Status: "Không đọc được hồ sơ đã lưu. Dữ liệu vẫn được giữ nguyên."}
 	}
 	if len(accounts) == 0 && result.Status == "" {
-		if auth.HasDesktopClient() {
-			result.Status = "Chọn Đăng nhập Google để mở trình duyệt. Bạn sẽ chọn tài khoản và cấp quyền đọc, sửa, tạo, xóa tệp trên Drive."
-		} else {
-			result.Status = "Bản tự biên dịch. Chọn Đăng nhập Google và mở tệp JSON OAuth Desktop của bạn."
-		}
+		result.Status = "Chọn Google Drive hoặc Microsoft OneDrive để đăng nhập."
 	}
 	for _, a := range accounts {
 		l := a.Letter
@@ -104,7 +110,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		if l == action.Letter {
 			cmd = action.Command
 		}
-		if cmd == 609 || cmd >= 1000 {
+		if !a.IsOneDrive() && (cmd == 609 || cmd >= 1000) {
 			c.chooseShare(ctx, a, cmd, &result, accounts)
 		}
 		if m != nil && !m.alive() {
@@ -171,6 +177,10 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		card := wincloud.FullDrive{Letter: l, Email: a.Email, Status: label, Mounted: m != nil, Ready: ready, Idle: idle, Auto: auto != nil && auto.enabled, Offline: offline}
 		if m != nil {
 			card.MountDone = m.done
+		}
+		if a.IsOneDrive() {
+			card.Title = "OneDrive"
+			card.Microsoft = true
 		}
 		if c.jobs[l] != nil {
 			card.Idle = false

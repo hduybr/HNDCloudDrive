@@ -120,7 +120,7 @@ func resolveLink(ctx context.Context, a *auth.FullAccount, path string) (string,
 	return "", errMount
 }
 func copyViewLink(link string) error {
-	if !validViewLink(link) {
+	if !validViewLink(link) && !validOneLink(link) {
 		return errMount
 	}
 	system, e := windows.GetSystemDirectory()
@@ -159,10 +159,15 @@ func explorerCommand(command, raw string) error {
 		if a.Letter != path[:1] || wincloud.ExplorerAccount(a.Email) != key {
 			continue
 		}
-		if a.Refresh(ctx) != nil || wincloud.ExplorerAccount(a.Email) != key {
+		if refreshAccount(ctx, a) != nil || wincloud.ExplorerAccount(a.Email) != key {
 			return errMount
 		}
-		link, e := resolveLink(ctx, a, path)
+		var link string
+		if a.IsOneDrive() {
+			link, e = oneLink(ctx, a, path)
+		} else {
+			link, e = resolveLink(ctx, a, path)
+		}
 		if e != nil || wincloud.ExplorerCheck(path[0], false) != key {
 			return errMount
 		}

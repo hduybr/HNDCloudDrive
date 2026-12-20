@@ -1,0 +1,96 @@
+//go:build windows && amd64
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"golang.org/x/oauth2"
+	"hnd/clouddrive/auth"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func testMS() *auth.FullAccount {
+	return &auth.FullAccount{MSDrive: "sample-id", MSKind: "personal", Token: &oauth2.Token{TokenType: "Bearer", AccessToken: "synthetic-token", RefreshToken: "synthetic-refresh", Expiry: time.Now().Add(time.Hour)}}
+}
+func TestMicrosoftConfig(t *testing.T) {
+	engine := os.Getenv("HND_TEST_RCLONE")
+	if engine == "" {
+		t.Skip("requires pinned engine")
+	}
+	a := testMS()
+	pass := rand.Text() + rand.Text()
+	data, e := msSealed(a, pass)
+	if e != nil || bytes.Contains(data, []byte(a.Token.AccessToken)) {
+		t.Fatal("expected sealed data")
+	}
+	file := filepath.Join(t.TempDir(), "profile.conf")
+	if os.WriteFile(file, data, 0600) != nil {
+		t.Fatal("write")
+	}
+	env := append(isolatedEnv(), "RCLONE_CONFIG_PASS="+pass)
+	raw, e := runMS(context.Background(), engine, env, "config", "show", "hnd", "--config", file, "--ask-password=false")
+	if e != nil {
+		t.Fatal("rclone cannot read profile")
+	}
+	got, e := msToken(raw)
+	if e != nil || got.RefreshToken != a.Token.RefreshToken || got.AccessToken != a.Token.AccessToken {
+		t.Fatal("token not retained")
+	}
+}
+func TestMicrosoftEnvironment(t *testing.T) {
+	t.Setenv("RCLONE_CONFIG_HND_CLIENT_SECRET", "other")
+	env, e := childEnv(testMS())
+	s := strings.Join(env, "\n")
+	if e != nil || strings.Contains(s, "CLIENT_SECRET") || !strings.Contains(s, "HND_TYPE=onedrive") || !strings.Contains(s, "DRIVE_ID=sample-id") || strings.Contains(s, "Sites.Read") || !strings.Contains(s, "HARD_DELETE=false") {
+		t.Fatal("unsafe backend")
+	}
+	if !validOneLink("https://onedrive.live.com/something") || !validOneLink("https://example-my.sharepoint.com/file") || validOneLink("https://example.sharepoint.com.evil.net/") || validOneLink("https://docs.google.com/document/") {
+		t.Fatal("provider link check")
+	}
+}
+func TestOneGraphBoundToDrive(t *testing.T) {
+	a := testMS()
+	a.Letter = "X"
+	id := a.MSDrive
+	original := http.DefaultTransport
+	defer func() { http.DefaultTransport = original }()
+	http.DefaultTransport = mockDriveRead(func(r *http.Request) (*http.Response, error) {
+		if r.Method != "GET" || r.URL.Host != "graph.microsoft.com" || r.Header.Get("Authorization") != "Bearer synthetic-token" {
+			t.Fatal("unexpected request")
+		}
+		var body string
+		switch r.URL.Path {
+		case "/v1.0/me/drive":
+			body = `{"id":"` + id + `","driveType":"personal","quota":{"used":200,"total":500}}`
+		case "/v1.0/me/drive/root:/Thư mục/中文 #100%.txt":
+			body = `{"webUrl":"https://onedrive.live.com/view?id=test","parentReference":{"driveId":"` + id + `"}}`
+		default:
+			t.Fatal("wrong path")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	ctx := context.Background()
+	q := oneQuota(ctx, a)
+	if !q.Known || q.Used != 200 || q.Limit != 500 {
+		t.Fatal("quota")
+	}
+	path := "X:\\Thư mục\\中文 #100%.txt"
+	if _, e := oneLink(ctx, a, path); e != nil {
+		t.Fatal("unicode link")
+	}
+	id = "another-drive"
+	if _, e := oneLink(ctx, a, path); e == nil {
+		t.Fatal("cross drive link")
+	}
+	if _, e := checkOne(ctx, a); e == nil {
+		t.Fatal("cross drive session")
+	}
+}

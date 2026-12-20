@@ -19,9 +19,9 @@ const fullExplorerMsg = 0x8053
 const verbOwner = "HNDCloudDrive.Full"
 
 var explorerTitles = [][3]string{
-	{"Thêm tài khoản Google", "Add Google account", "添加 Google 账号"},
-	{"Sao chép liên kết Google Drive", "Copy Google Drive link", "复制 Google 云端硬盘链接"},
-	{"Mở trên Drive để chia sẻ", "Open in Drive to share", "在云端硬盘中打开并分享"},
+	{"Thêm tài khoản HND CloudDrive", "Add HND CloudDrive account", "添加 HND CloudDrive 账号"},
+	{"Sao chép liên kết đám mây", "Copy cloud link", "复制云端链接"},
+	{"Mở trên web để chia sẻ", "Open in browser to share", "在浏览器中打开并分享"},
 }
 
 func shellVerb(class, verb, filter, title string) {

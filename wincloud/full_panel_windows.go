@@ -25,6 +25,7 @@ type FullQuota struct {
 	Used, Limit int64
 }
 type FullDrive struct {
+	Microsoft                             bool
 	MountDone                             <-chan struct{}
 	Letter, Title, Email, Status, Offline string
 	Shared, Mounted, Ready, Idle, Auto    bool
@@ -81,7 +82,13 @@ func (f *fullWindow) start(id int) {
 	if id != 0 {
 		f.invalidate()
 	}
-	if id == 603 && !f.integrated && len(f.view.Drives) == 0 {
+	haveGoogle := false
+	for _, d := range f.view.Drives {
+		if !d.Microsoft && !d.Shared {
+			haveGoogle = true
+		}
+	}
+	if id == 603 && !f.integrated && !haveGoogle {
 		f.busy = true
 		act.Path = chooseViewerJSON(f.h, previewVietnamese)
 		f.busy = false
@@ -95,11 +102,14 @@ func (f *fullWindow) start(id int) {
 	if id == 609 {
 		f.progress = "Đang tìm bộ nhớ dùng chung…"
 	}
+	if id == 616 {
+		f.progress = "Hãy đăng nhập Microsoft và cấp quyền cho rclone."
+	}
 	if id == 610 {
 		if act.Letter == "" {
 			return
 		}
-		msg, title := trayUTF(f.tr("Đồng bộ My Drive ")+act.Letter+f.tr(": với thư mục riêng trên máy? Lần đầu tải về các tệp thông thường. Các lần tiếp theo có thể sửa tệp thật trên cả hai phía. Hãy đóng tệp đang sửa và sao lưu trước. Xung đột giữ hai bản. Tệp Google và lối tắt được bỏ qua.")), trayUTF(f.tr("Bản ngoại tuyến · Đồng bộ hai chiều"))
+		msg, title := trayUTF(f.tr("Đồng bộ ổ ")+act.Letter+f.tr(": với thư mục riêng trên máy? Lần đầu tải về các tệp thông thường. Các lần tiếp theo có thể sửa tệp thật trên cả hai phía. Hãy đóng tệp đang sửa và sao lưu trước. Xung đột giữ hai bản.")), trayUTF(f.tr("Bản ngoại tuyến · Đồng bộ hai chiều"))
 		f.busy = true
 		yes, _, _ := trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x134)
 		runtime.KeepAlive(msg)
@@ -169,6 +179,14 @@ func (f *fullWindow) tick() {
 		}
 		f.progress = ""
 		f.view = v
+		if v.Owner != "" && len(v.Choices) == 0 {
+			for i, d := range v.Drives {
+				if d.Letter == v.Owner {
+					f.page = i / 2
+					f.focus = firstCard + i%2
+				}
+			}
+		}
 		f.syncExplorer(v.Drives)
 		f.resumeOpens()
 		if f.page*2 >= len(v.Drives) {
@@ -213,7 +231,7 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case fullExplorerMsg:
 			return f.explorerAction(w, l)
 		case fullExplorerMsg + 1:
-			f.start(603)
+			f.providerMenu()
 			return 0
 		case 0x0f:
 			f.paint()

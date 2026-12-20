@@ -182,7 +182,7 @@ func (f *fullWindow) paint() {
 	}
 	add := f.tr("+  Thêm tài khoản")
 	if len(f.view.Drives) == 0 {
-		add = f.tr("Đăng nhập Google")
+		add = f.tr("Thêm tài khoản")
 	}
 	button(languageID, 194, 96, "", 12, ink)
 	g.flag(202, 27, f.lang)
@@ -194,7 +194,7 @@ func (f *fullWindow) paint() {
 	if len(f.view.Drives) == 0 {
 		g.box(19, 70, 496, 215, 20, white, 0xdce7f6)
 		g.pic(&f.images.badge, 234, 90, 66, 66)
-		g.text(28, 165, 478, 26, 16, 600, ink, 1, f.tr("Kết nối Google Drive"))
+		g.text(28, 165, 478, 26, 16, 600, ink, 1, "Google Drive  ·  Microsoft OneDrive")
 		g.text(36, 198, 462, 21, 13, 400, muted, 1, f.tr("Đăng nhập để mở tài khoản dưới dạng ổ đĩa trên máy."))
 		g.text(28, 221, 478, 22, 13, 400, muted, 1, f.tr("Quyền Drive cho phép đọc, tạo, sửa và xóa tệp thật."))
 		if f.hot(612) {
@@ -218,14 +218,18 @@ func (f *fullWindow) paint() {
 			g.box(x+201, 79, 30, 26, 13, 0xe4efff, 0xe4efff)
 		}
 		g.text(x+201, 74, 30, 29, 18, 700, muted, 1, "···")
-		f.images.disks[i].blitDisk(unsafe.Slice((*byte)(ptr), panelW*panelH*16), x+62, 93)
+		art := i
+		if d.Microsoft {
+			art = 0
+		}
+		f.images.disks[art].blitDisk(unsafe.Slice((*byte)(ptr), panelW*panelH*16), x+62, 93)
 		if !d.Ready {
 			g.box(x+151, 151, 10, 10, 5, 0x8793a2, white)
 		}
 		g.text(x+10, 184, 221, 23, 16, 600, ink, 1, d.heading())
 		g.text(x+10, 206, 221, 20, 13, 400, muted, 1, d.Email)
 		col := uint32(0x217ff4)
-		if i == 1 {
+		if i == 1 && !d.Microsoft {
 			col = 0x10aca2
 		}
 		g.box(x+36, 239, 169, 5, 3, 0xe4eaf2, 0xe4eaf2)

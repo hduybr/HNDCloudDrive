@@ -66,6 +66,13 @@ func enginePath() (string, error) {
 	return file, nil
 }
 func childEnv(a *auth.FullAccount) ([]string, error) {
+	if a.IsOneDrive() {
+		raw, e := json.Marshal(a.Token)
+		if e != nil {
+			return nil, e
+		}
+		return append(isolatedEnv(), "RCLONE_CONFIG_HND_TYPE=onedrive", "RCLONE_CONFIG_HND_DRIVE_ID="+a.MSDrive, "RCLONE_CONFIG_HND_DRIVE_TYPE="+a.MSKind, "RCLONE_CONFIG_HND_ACCESS_SCOPES="+msScopes, "RCLONE_CONFIG_HND_HARD_DELETE=false", "RCLONE_CONFIG_HND_TOKEN="+string(raw)), nil
+	}
 	cfg, e := a.Config()
 	if e != nil {
 		return nil, e
@@ -99,6 +106,9 @@ func occupied(letter string) bool {
 	return !errors.Is(e, windows.ERROR_FILE_NOT_FOUND)
 }
 func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
+	if root != nil && a.IsOneDrive() {
+		return nil, errMount
+	}
 	path, e := enginePath()
 	if e != nil {
 		return nil, e
@@ -230,7 +240,7 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 	if occupied(a.Letter) {
 		return nil, "Ổ " + a.Letter + ": đang bận. Đóng ứng dụng đang dùng ổ rồi kết nối lại."
 	}
-	if e := a.Refresh(ctx); e != nil {
+	if e := refreshAccount(ctx, a); e != nil {
 		if errors.Is(e, auth.ErrReauthorize) {
 			return nil, "Cần đăng nhập lại đúng tài khoản."
 		}
@@ -247,7 +257,7 @@ func (m *mount) decorate() {
 	m.iconMu.Lock()
 	defer m.iconMu.Unlock()
 	if !m.ended && m.removeIcon == nil {
-		m.removeIcon = wincloud.FullDiskIcon(m.account.Letter)
+		m.removeIcon = wincloud.FullDiskIcon(m.account.Letter, m.account.IsOneDrive())
 	}
 }
 

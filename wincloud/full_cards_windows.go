@@ -54,7 +54,10 @@ func driveActions(d FullDrive) []panelItem {
 		if !d.Mounted {
 			rows = append(rows, panelItem{"Kết nối lại", "\ue72c", 605})
 		}
-		rows = append(rows, panelItem{"Mục dùng chung…", "\ue716", 609}, panelItem{"Mở thư mục ngoại tuyến", "\ue7f8", 611})
+		if !d.Microsoft {
+			rows = append(rows, panelItem{"Mục dùng chung…", "\ue716", 609})
+		}
+		rows = append(rows, panelItem{"Mở thư mục ngoại tuyến", "\ue7f8", 611})
 		if d.Mounted {
 			rows = append(rows, panelItem{"Đồng bộ ngay", "\ue895", 610})
 		}
@@ -258,7 +261,11 @@ func (f *fullWindow) activate(id int) {
 		f.changePage(1)
 	case statusID:
 		f.detail()
-	case 603, 604, 605, 606, 607, 609, 610, 611, 612, 614:
+	case 603:
+		f.providerMenu()
+	case 617:
+		f.start(603)
+	case 616, 604, 605, 606, 607, 609, 610, 611, 612, 614:
 		f.start(id)
 	}
 }
@@ -370,4 +377,13 @@ func fullBuildLabels(version, stamp string) (string, string, string) {
 	}
 	t = t.In(time.FixedZone("ICT", 7*3600))
 	return build, t.Format("02/01/2006"), t.Format("15:04:05") + " (GMT+7)"
+}
+
+func (f *fullWindow) providerMenu() {
+	f.menu = &panelMenu{title: f.tr("Thêm tài khoản"), x: 259, y: 52, entries: []panelItem{
+		{"Google Drive", "\ue753", 617}, {"Microsoft OneDrive", "\ue9f5", 616},
+	}}
+	f.focus = menuID
+	f.hover = 0
+	f.invalidate()
 }

@@ -15,7 +15,7 @@ import (
 
 func TestCloudProviderIconsAreDistinctValidMultisizeICO(t *testing.T) {
 	seen := map[string][]byte{}
-	for _, provider := range []string{"google", "dropbox", "test", "google-full"} {
+	for _, provider := range []string{"google", "dropbox", "test", "google-full", "onedrive-full"} {
 		b, e := makeProviderIcon(provider)
 		if e != nil || len(b) < 200 {
 			t.Fatalf("no icon for %s: %v", provider, e)

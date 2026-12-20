@@ -57,13 +57,17 @@ func (f *fullWindow) languageMenu() {
 // Only translate application strings. Never pass user file names, email
 // addresses, or shared drive names through the dictionary.
 var translations = map[string][2]string{
+	"Đồng bộ ổ ": {"Sync drive ", "同步驱动器 "},
+	"Chọn Google Drive hoặc Microsoft OneDrive để đăng nhập.":                   {"Select Google Drive or Microsoft OneDrive to sign in.", "请选择 Google Drive 或 Microsoft OneDrive 登录。"},
+	"Hãy đăng nhập Microsoft và cấp quyền cho rclone.":                          {"Sign in to Microsoft and review rclone permissions.", "请登录 Microsoft 并查看 rclone 权限。"},
+	"Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft.": {"Check your connection and Microsoft account permissions.", "请检查网络和 Microsoft 账号权限。"},
 	"Ngôn ngữ":                 {"Language", "语言"},
 	"Không lưu được ngôn ngữ.": {"Could not save language.", "无法保存语言。"},
 	"Build":                    {"Build", "构建号"},
 	"Hãy chọn tài khoản và xác nhận quyền trong trình duyệt Google.": {"Choose an account and review permissions in your browser.", "请在浏览器中选择账号并确认权限。"},
 	"Đang tìm bộ nhớ dùng chung…":                                    {"Finding shared drives…", "正在查找共享云端硬盘…"},
 	"Đồng bộ My Drive ":                                              {"Sync My Drive ", "同步我的云端硬盘 "},
-	": với thư mục riêng trên máy? Lần đầu tải về các tệp thông thường. Các lần tiếp theo có thể sửa tệp thật trên cả hai phía. Hãy đóng tệp đang sửa và sao lưu trước. Xung đột giữ hai bản. Tệp Google và lối tắt được bỏ qua.": {": with a dedicated local folder? The first run downloads eligible files. Later runs can modify real files on both sides. Close editors and back up first. Conflicts keep both copies. Google documents and shortcuts are skipped.", ": 与本地专用文件夹？首次同步会下载普通文件，以后可能修改两端的实际文件。请先关闭编辑器并备份。发生冲突时保留两个版本。跳过 Google 在线文档和快捷方式。"},
+	": với thư mục riêng trên máy? Lần đầu tải về các tệp thông thường. Các lần tiếp theo có thể sửa tệp thật trên cả hai phía. Hãy đóng tệp đang sửa và sao lưu trước. Xung đột giữ hai bản.": {": with a dedicated local folder? The first run downloads eligible files. Later runs can modify real files on both sides. Close editors and back up first. Conflicts keep both copies.", ": 与本地专用文件夹？首次同步会下载普通文件，以后可能修改两端的实际文件。请先关闭编辑器并备份。发生冲突时保留两个版本。"},
 	"Bản ngoại tuyến · Đồng bộ hai chiều":   {"Offline copy · Two-way sync", "离线副本 · 双向同步"},
 	"Tự đồng bộ thư mục ngoại tuyến của ổ ": {"Automatically sync drive ", "自动同步驱动器 "},
 	": mỗi 5 phút khi ứng dụng đang chạy? Tệp mới và thay đổi được tải lên Drive và tải về máy. Có thể tốn băng thông. Đóng tệp khi sửa xong.\r\n\r\nChọn Có (Yes) để bật, Không (No) để tắt hoặc Hủy (Cancel) để giữ nguyên.": {": every five minutes while the app is running? New and changed files transfer both ways and use bandwidth. Close files after editing.\r\n\r\nYes enables sync, No disables it, Cancel keeps your setting.", ": 的离线文件夹？应用运行时每五分钟双向同步一次新建和修改的文件，会消耗流量。编辑后请关闭文件。\r\n\r\n选“是”启用，选“否”停用，选“取消”保留原设置。"},
@@ -83,7 +87,7 @@ var translations = map[string][2]string{
 	"Quyền riêng tư":                          {"Privacy", "隐私政策"},
 	"Giới thiệu":                              {"About", "关于"},
 	"Thoát ứng dụng":                          {"Quit", "退出应用"},
-	"\r\n\r\nThay đổi trên ổ trực tuyến sẽ cập nhật Drive, kể cả thao tác xóa. Nhấn biểu tượng HND để thoát ứng dụng.": {"\r\n\r\nChanges on an online drive also affect Google Drive, including deletions. Click the HND icon to quit.", "\r\n\r\n在线驱动器上的更改（包括删除）会同步到 Google 云端硬盘。点击 HND 图标可退出应用。"},
+	"\r\n\r\nThay đổi trên ổ trực tuyến sẽ cập nhật Drive, kể cả thao tác xóa. Nhấn biểu tượng HND để thoát ứng dụng.": {"\r\n\r\nChanges on an online drive also affect cloud storage, including deletions. Click the HND icon to quit.", "\r\n\r\n在线驱动器上的更改（包括删除）会同步到云端硬盘。点击 HND 图标可退出应用。"},
 	"HND CloudDrive · Trạng thái":  {"HND CloudDrive · Status", "HND CloudDrive · 状态"},
 	"Chưa có thông tin dung lượng": {"Storage unavailable", "暂无存储空间信息"},
 	"Đã dùng ":                     {"Used ", "已用 "},

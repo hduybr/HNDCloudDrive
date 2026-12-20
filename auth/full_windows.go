@@ -21,7 +21,8 @@ var ErrFullAccount = errors.New("Drive account or permission could not be verifi
 
 // Keep whole-Drive consent separate from the Workspace and Viewer grants.
 type FullAccount struct {
-	Client            json.RawMessage
+	MSDrive, MSKind   string          `json:",omitempty"`
+	Client            json.RawMessage `json:",omitempty"`
 	Token             *oauth2.Token
 	ID, Email, Letter string
 }
@@ -83,7 +84,7 @@ func FullAccounts() ([]*FullAccount, error) {
 		a := new(FullAccount)
 		e = json.Unmarshal(raw, a)
 		clear(raw)
-		if e != nil || a.Letter != string(ch) || !validAccountID(a.ID) || seen[a.ID] || a.Token == nil || a.Token.RefreshToken == "" {
+		if e != nil || a.IsOneDrive() || a.Letter != string(ch) || !validAccountID(a.ID) || seen[a.ID] || a.Token == nil || a.Token.RefreshToken == "" {
 			return nil, ErrFullAccount
 		}
 		if _, e = a.Config(); e != nil {
@@ -92,7 +93,7 @@ func FullAccounts() ([]*FullAccount, error) {
 		seen[a.ID] = true
 		out = append(out, a)
 	}
-	return out, nil
+	return loadOneAccounts(d, out)
 }
 func fullIdentity(ctx context.Context, t *oauth2.Token) (string, string, error) {
 	req, e := http.NewRequestWithContext(ctx, "GET", "https://www.googleapis.com/drive/v3/about?fields=user%28permissionId%2CemailAddress%29", nil)
@@ -165,7 +166,7 @@ func AuthorizeFull(ctx context.Context, path string, open func(string) error) (*
 	var client []byte
 	if path == "" && HasDesktopClient() {
 		client = []byte(releaseDesktop)
-	} else if path == "" && len(accounts) > 0 {
+	} else if path == "" && len(accounts) > 0 && !accounts[0].IsOneDrive() {
 		client = accounts[0].Client
 	} else {
 		if !filepath.IsAbs(path) || len(filepath.VolumeName(path)) != 2 {

@@ -408,7 +408,7 @@ func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, 
 	// Use this job's own account snapshot. A network timeout must not
 	// prevent the user opening the other account's local copy.
 	go func(account auth.FullAccount) {
-		if account.Refresh(ctx) != nil {
+		if refreshAccount(ctx, &account) != nil {
 			ch <- errOfflineAccount
 			return
 		}

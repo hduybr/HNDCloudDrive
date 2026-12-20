@@ -57,3 +57,13 @@ The default build prompts for your own OAuth Desktop JSON on first use. For a di
 ## Optional Windows signing
 
 For a signed build, install the trusted code signing certificate under CurrentUser\My with access to its private key. Put the Windows SDK SignTool on PATH. Pass both `-SigningThumbprint` and `-TimestampUrl` (the provider’s HTTPS RFC 3161 endpoint) to `packaging/build-full.ps1`. SignTool uses SHA-256 for the file and timestamp. The build verifies the signer, trust and timestamp on the app before packaging and again on Setup before checksumming. With neither parameter it produces an unsigned preview. Check the mode in BUILD.txt. Never commit private keys.
+
+## OneDrive development build (dev.81)
+
+This feature is under test. The download at the top of this page is still the previous Google-only release.
+
+Choose **Thêm tài khoản → Microsoft OneDrive**. Microsoft displays the shared rclone client. Verify the app and account before granting access. The requested delegated scopes are User.Read, Files.ReadWrite and offline_access. This allows reading your profile, changing and deleting your files, and renewing authorization in the background. Organization policies may block consent. No app password or client secret is requested. Microsoft privacy information is at https://privacy.microsoft.com/privacystatement.
+
+Each account keeps a separate Windows DPAPI profile, cache and offline working tree. A short-lived encrypted rclone config is used for token renewal. Drive identity is checked against Microsoft Graph. The default OneDrive is supported, excluding SharePoint site selection and shared libraries. The displayed email can appear in Explorer screenshots. Use sample files and wait for pending writes before disconnecting. Initial offline synchronization is opt-in and downloads the drive contents. Enable automatic sync only after an initial sync and backup.
+
+In Explorer, copy a cloud link or open the item in a browser to manage access. Links are existing web URLs, not new permissions. Check who can already access them. Revoke the rclone grant in Microsoft account settings if needed. This can affect other tools using the same grant.
