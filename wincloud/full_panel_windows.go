@@ -46,6 +46,8 @@ type FullView struct {
 	Exit          bool
 }
 type fullWindow struct {
+	notify    trayNotify
+	taskbar   uint32
 	fastUntil time.Time
 
 	shellKey                           string
@@ -71,6 +73,17 @@ type fullWindow struct {
 var fullActive *fullWindow
 var fullProc = syscall.NewCallback(fullWindowProc)
 
+func (f *fullWindow) ensureTray() bool {
+	return f.notify.Icon != 0 && (trayCallNotify(1, &f.notify) || trayCallNotify(0, &f.notify))
+}
+func (f *fullWindow) hideToTray() {
+	f.menu = nil
+	if f.ensureTray() {
+		trayUser.NewProc("ShowWindow").Call(f.h, 0)
+	} else {
+		trayUser.NewProc("ShowWindow").Call(f.h, 6)
+	}
+}
 func (f *fullWindow) invalidate() {
 	if f.h == 0 {
 		return
@@ -281,10 +294,31 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case 0x113, 0x8042:
 			f.tick()
 			return 0
+		case 0x8058:
+			if w == 1 && (l == 0x202 || l == 0x205 || l == 0x203) {
+				trayUser.NewProc("ShowWindow").Call(h, 9)
+				trayUser.NewProc("SetForegroundWindow").Call(h)
+				if l == 0x205 && !f.busy {
+					f.appMenu()
+					f.invalidate()
+				}
+			}
+			return 0
+		case f.taskbar:
+			if f.taskbar != 0 && !f.ensureTray() {
+				trayUser.NewProc("ShowWindow").Call(h, 5)
+			}
+			return 0
+		case 0x112:
+			if w&0xfff0 == 0xf020 {
+				f.hideToTray()
+				return 0
+			}
 		case 0x10:
-			trayUser.NewProc("ShowWindow").Call(h, 6)
+			f.hideToTray()
 			return 0
 		case 2:
+			trayCallNotify(2, &f.notify)
 			trayUser.NewProc("PostQuitMessage").Call(0)
 			return 0
 		case 0x200:
@@ -398,6 +432,13 @@ func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAc
 		}
 	}
 	fullActive = f
+	taskbar := trayUTF("TaskbarCreated")
+	id, _, _ := trayUser.NewProc("RegisterWindowMessageW").Call(uintptr(unsafe.Pointer(taskbar)))
+	runtime.KeepAlive(taskbar)
+	f.taskbar = uint32(id)
+	f.notify = trayNotify{Size: uint32(unsafe.Sizeof(trayNotify{})), Window: h, ID: 1, Flags: 7, Callback: 0x8058, Icon: small}
+	traySetTip(&f.notify, "HND CloudDrive")
+	f.ensureTray()
 	defer f.syncExplorer(nil)
 	defer func() { fullActive = nil }()
 	trayUser.NewProc("SetTimer").Call(h, 1, 250, 0)

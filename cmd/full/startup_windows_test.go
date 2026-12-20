@@ -21,11 +21,11 @@ func TestParallelStartup(t *testing.T) {
 		calls.Add(1)
 		n := active.Add(1)
 		defer active.Add(-1)
-		if n == 3 && timer.Stop() {
+		if n == 4 && timer.Stop() {
 			peak.Store(n)
 			close(release)
 		}
-		if n > 3 {
+		if n > 4 {
 			t.Error("unbounded")
 		}
 		<-release
@@ -34,7 +34,7 @@ func TestParallelStartup(t *testing.T) {
 		}
 		return &mount{account: a}, a.Letter
 	}, nil)
-	if peak.Load() != 3 || calls.Load() != 4 || c.mounts["Y"] != nil || len(c.retry) != 1 || c.retry["Y"].IsZero() {
+	if peak.Load() != 4 || calls.Load() != 4 || c.mounts["Y"] != nil || len(c.retry) != 1 || c.retry["Y"].IsZero() {
 		t.Fatal("bad isolation")
 	}
 	for _, l := range []string{"X", "Z", "V"} {

@@ -251,7 +251,7 @@ func (f *fullWindow) activate(id int) {
 	case logoID:
 		f.appMenu()
 	case miniID, closeID:
-		trayUser.NewProc("ShowWindow").Call(f.h, 6)
+		f.hideToTray()
 	case aboutID:
 		f.about = true
 		f.focus = dismissID

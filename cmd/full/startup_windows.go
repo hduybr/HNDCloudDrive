@@ -56,7 +56,7 @@ func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccoun
 	ready := make(chan int, n)
 	done := make(chan struct{})
 	defer close(done)
-	for range min(n, 3) {
+	for range min(n, 4) {
 		go func() {
 			for i := range jobs {
 				m, note := dial(ctx, accounts[i])
@@ -83,7 +83,7 @@ func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccoun
 			cards[r.i].MountDone = r.m.done
 			if update != nil && remaining > 0 {
 				go func(i int, m *mount, letter string) {
-					ticker := time.NewTicker(250 * time.Millisecond)
+					ticker := time.NewTicker(120 * time.Millisecond)
 					defer ticker.Stop()
 					for {
 						select {
