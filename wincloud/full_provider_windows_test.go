@@ -7,7 +7,7 @@ import "testing"
 func TestFullProviderMenu(t *testing.T) {
 	f := fullWindow{}
 	f.activate(603)
-	if f.menu == nil || len(f.menu.entries) != 2 || f.menu.entries[0].label != "Google Drive" || f.menu.entries[1].label != "Microsoft OneDrive" {
+	if f.menu == nil || len(f.menu.entries) != 3 || f.menu.entries[2].label != "Dropbox" || f.menu.entries[2].id != 618 || f.menu.entries[0].label != "Google Drive" || f.menu.entries[1].label != "Microsoft OneDrive" {
 		t.Fatal("provider selection")
 	}
 	for _, r := range driveActions(FullDrive{Microsoft: true, Mounted: true}) {

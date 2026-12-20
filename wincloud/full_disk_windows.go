@@ -53,7 +53,7 @@ func refreshDisk(letter string) {
 
 // FullDiskIcon runs only after the private rclone endpoint reports ready.
 // Leave any pre-existing customizations alone and never store email in HKCU.
-func FullDiskIcon(letter string, microsoft bool) func() {
+func FullDiskIcon(letter string, microsoft, dropbox bool) func() {
 	noop := func() {}
 	if len(letter) != 1 || letter[0] < 'E' || letter[0] > 'Z' {
 		return noop
@@ -64,6 +64,9 @@ func FullDiskIcon(letter string, microsoft bool) func() {
 	id := "google-full"
 	if microsoft {
 		id = "onedrive-full"
+	}
+	if dropbox {
+		id = "dropbox"
 	}
 	path, e := providerIconFile(id)
 	if e != nil {

@@ -57,8 +57,11 @@ func (f *fullWindow) languageMenu() {
 // Only translate application strings. Never pass user file names, email
 // addresses, or shared drive names through the dictionary.
 var translations = map[string][2]string{
-	"Đồng bộ ổ ": {"Sync drive ", "同步驱动器 "},
-	"Chọn Google Drive hoặc Microsoft OneDrive để đăng nhập.":                   {"Select Google Drive or Microsoft OneDrive to sign in.", "请选择 Google Drive 或 Microsoft OneDrive 登录。"},
+	"Đồng bộ ổ ":                        {"Sync drive ", "同步驱动器 "},
+	"Tài khoản Dropbox này đã kết nối.": {"This Dropbox account is already connected.", "此 Dropbox 账号已连接。"},
+	"Không thể kết nối Dropbox. Kiểm tra mạng và quyền truy cập.":               {"Check your connection and Dropbox permissions.", "请检查网络和 Dropbox 权限。"},
+	"Hãy đăng nhập Dropbox và kiểm tra quyền của rclone.":                       {"Sign in to Dropbox and review rclone permissions.", "请登录 Dropbox 并检查 rclone 权限。"},
+	"Chọn Google Drive, OneDrive hoặc Dropbox để đăng nhập.":                    {"Select Google Drive, OneDrive or Dropbox to sign in.", "请选择 Google Drive、OneDrive 或 Dropbox 登录。"},
 	"Hãy đăng nhập Microsoft và cấp quyền cho rclone.":                          {"Sign in to Microsoft and review rclone permissions.", "请登录 Microsoft 并查看 rclone 权限。"},
 	"OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại.":                      {"Waiting for Microsoft. OneDrive will retry automatically.", "正在等待微软响应。OneDrive 将自动重试。"},
 	"Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau.":               {"Microsoft is limiting requests. Try adding OneDrive later.", "微软正在限制请求。请稍后再尝试添加 OneDrive。"},

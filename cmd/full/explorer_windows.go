@@ -163,7 +163,9 @@ func explorerCommand(command, raw string) error {
 			return errMount
 		}
 		var link string
-		if a.IsOneDrive() {
+		if a.IsDropbox() {
+			return errMount
+		} else if a.IsOneDrive() {
 			link, e = oneLink(ctx, a, path)
 		} else {
 			link, e = resolveLink(ctx, a, path)

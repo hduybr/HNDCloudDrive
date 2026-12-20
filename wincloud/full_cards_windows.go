@@ -54,7 +54,7 @@ func driveActions(d FullDrive) []panelItem {
 		if !d.Mounted {
 			rows = append(rows, panelItem{"Kết nối lại", "\ue72c", 605})
 		}
-		if !d.Microsoft {
+		if !d.Microsoft && !d.Dropbox {
 			rows = append(rows, panelItem{"Mục dùng chung…", "\ue716", 609})
 		}
 		rows = append(rows, panelItem{"Mở thư mục ngoại tuyến", "\ue7f8", 611})
@@ -265,7 +265,7 @@ func (f *fullWindow) activate(id int) {
 		f.providerMenu()
 	case 617:
 		f.start(603)
-	case 616, 604, 605, 606, 607, 609, 610, 611, 612, 614:
+	case 618, 616, 604, 605, 606, 607, 609, 610, 611, 612, 614:
 		f.start(id)
 	}
 }
@@ -381,7 +381,7 @@ func fullBuildLabels(version, stamp string) (string, string, string) {
 
 func (f *fullWindow) providerMenu() {
 	f.menu = &panelMenu{title: f.tr("Thêm tài khoản"), x: 259, y: 52, entries: []panelItem{
-		{"Google Drive", "\ue753", 617}, {"Microsoft OneDrive", "\ue9f5", 616},
+		{"Google Drive", "\ue753", 617}, {"Microsoft OneDrive", "\ue9f5", 616}, {"Dropbox", "\ue7b8", 618},
 	}}
 	f.focus = menuID
 	f.hover = 0

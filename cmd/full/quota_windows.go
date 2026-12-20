@@ -54,6 +54,9 @@ func (c *controller) accountQuota(a *auth.FullAccount) wincloud.FullQuota {
 func readQuota(a *auth.FullAccount) wincloud.FullQuota {
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
+	if a.IsDropbox() {
+		return dbQuota(ctx, a)
+	}
 	if a.IsOneDrive() {
 		return oneQuota(ctx, a)
 	}

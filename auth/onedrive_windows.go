@@ -13,10 +13,10 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func (a *FullAccount) IsOneDrive() bool { return a != nil && a.MSDrive != "" }
+func (a *FullAccount) IsOneDrive() bool { return a != nil && a.MSDrive != "" && a.DropboxID == "" }
 func oneID(drive string) string         { return fmt.Sprintf("onedrive_%x", sha256.Sum256([]byte(drive))) }
 func validOne(a *FullAccount) bool {
-	return a != nil && validWorkspaceBearer(a.MSDrive) && !strings.ContainsAny(a.MSDrive, "/\\?#") && (a.MSKind == "personal" || a.MSKind == "business") && a.ID == oneID(a.MSDrive) && len(a.Client) == 0 && a.Token != nil && validWorkspaceBearer(a.Token.RefreshToken) && validWorkspaceBearer(a.Token.AccessToken) && strings.EqualFold(a.Token.TokenType, "Bearer") && strings.Contains(a.Email, "@") && !strings.ContainsAny(a.Email, "\x00\r\n")
+	return a.IsOneDrive() && validWorkspaceBearer(a.MSDrive) && !strings.ContainsAny(a.MSDrive, "/\\?#") && (a.MSKind == "personal" || a.MSKind == "business") && a.ID == oneID(a.MSDrive) && len(a.Client) == 0 && a.Token != nil && validWorkspaceBearer(a.Token.RefreshToken) && validWorkspaceBearer(a.Token.AccessToken) && strings.EqualFold(a.Token.TokenType, "Bearer") && strings.Contains(a.Email, "@") && !strings.ContainsAny(a.Email, "\x00\r\n")
 }
 func loadOneAccounts(d string, accounts []*FullAccount) ([]*FullAccount, error) {
 	used := map[string]bool{}

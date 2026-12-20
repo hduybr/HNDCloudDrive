@@ -25,6 +25,8 @@ type FullQuota struct {
 	Used, Limit int64
 }
 type FullDrive struct {
+	Dropbox bool
+
 	Microsoft                             bool
 	MountDone                             <-chan struct{}
 	Letter, Title, Email, Status, Offline string
@@ -87,7 +89,7 @@ func (f *fullWindow) start(id int) {
 	}
 	haveGoogle := false
 	for _, d := range f.view.Drives {
-		if !d.Microsoft && !d.Shared {
+		if !d.Dropbox && !d.Microsoft && !d.Shared {
 			haveGoogle = true
 		}
 	}
@@ -104,6 +106,9 @@ func (f *fullWindow) start(id int) {
 	}
 	if id == 609 {
 		f.progress = "Đang tìm bộ nhớ dùng chung…"
+	}
+	if id == 618 {
+		f.progress = "Hãy đăng nhập Dropbox và kiểm tra quyền của rclone."
 	}
 	if id == 616 {
 		f.progress = "Hãy đăng nhập Microsoft và cấp quyền cho rclone."

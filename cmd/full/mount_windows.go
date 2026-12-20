@@ -75,6 +75,13 @@ func childEnv(a *auth.FullAccount) ([]string, error) {
 		}
 		return append(isolatedEnv(), "RCLONE_CONFIG_HND_TYPE=onedrive", "RCLONE_CONFIG_HND_DRIVE_ID="+a.MSDrive, "RCLONE_CONFIG_HND_DRIVE_TYPE="+a.MSKind, "RCLONE_CONFIG_HND_ACCESS_SCOPES="+msScopes, "RCLONE_CONFIG_HND_HARD_DELETE=false", "RCLONE_CONFIG_HND_TOKEN="+string(raw)), nil
 	}
+	if a.IsDropbox() {
+		raw, e := json.Marshal(a.Token)
+		if e != nil {
+			return nil, e
+		}
+		return append(isolatedEnv(), "RCLONE_CONFIG_HND_TYPE=dropbox", "RCLONE_CONFIG_HND_TOKEN="+string(raw), "RCLONE_CONFIG_HND_SKIP_EXPORTS=true"), nil
+	}
 	cfg, e := a.Config()
 	if e != nil {
 		return nil, e
@@ -108,7 +115,7 @@ func occupied(letter string) bool {
 	return !errors.Is(e, windows.ERROR_FILE_NOT_FOUND)
 }
 func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
-	if root != nil && a.IsOneDrive() {
+	if root != nil && (a.IsOneDrive() || a.IsDropbox()) {
 		return nil, errMount
 	}
 	path, e := enginePath()
@@ -248,7 +255,7 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 	if a.IsOneDrive() {
 		info, e = checkOne(ctx, a)
 	} else {
-		e = a.Refresh(ctx)
+		e = refreshAccount(ctx, a)
 	}
 	if e != nil {
 		if errors.Is(e, auth.ErrReauthorize) {
@@ -270,7 +277,7 @@ func (m *mount) decorate() {
 	m.iconMu.Lock()
 	defer m.iconMu.Unlock()
 	if !m.ended && m.removeIcon == nil {
-		m.removeIcon = wincloud.FullDiskIcon(m.account.Letter, m.account.IsOneDrive())
+		m.removeIcon = wincloud.FullDiskIcon(m.account.Letter, m.account.IsOneDrive(), m.account.IsDropbox())
 	}
 }
 

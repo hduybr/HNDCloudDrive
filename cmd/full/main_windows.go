@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.85"
+const Version = "0.1.0-dev.86"
 
 var BuildStamp = "unstamped"
 
@@ -55,7 +55,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		c.jobs = map[string]chan error{}
 		c.results = map[string]string{}
 	}
-	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 616 || action.Command == 605 || action.Command == 606 || action.Command == 609 || action.Command >= 1000) {
+	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 618 || action.Command == 616 || action.Command == 605 || action.Command == 606 || action.Command == 609 || action.Command >= 1000) {
 		action.Command = 0
 		result.Status = "Đang đồng bộ ngoại tuyến. Vui lòng chờ hoàn tất."
 	}
@@ -81,10 +81,12 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	if action.Command == 0 && c.pendingMS != nil && len(c.jobs) == 0 {
 		action.Command = 616
 	}
-	if action.Command == 603 || action.Command == 616 {
+	if action.Command == 603 || action.Command == 618 || action.Command == 616 {
 		var a *auth.FullAccount
 		var e error
-		if action.Command == 616 {
+		if action.Command == 618 {
+			a, e = c.authorizeDropbox(ctx)
+		} else if action.Command == 616 {
 			if c.pendingMS != nil {
 				a, e = c.resumeMS(ctx)
 			} else {
@@ -93,13 +95,19 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		} else {
 			a, e = auth.AuthorizeFull(ctx, action.Path, browser)
 		}
-		if e == errOneMounted {
+		if e == errDBDuplicate {
+			result.Owner = a.Letter
+			result.Status = "Tài khoản Dropbox này đã kết nối."
+			action = wincloud.FullAction{}
+		} else if e == errOneMounted {
 			result.DuplicateOne = a.Letter
 			result.Owner = a.Letter
 			action = wincloud.FullAction{}
 		} else if e != nil {
 			result.Status = "Chưa kết nối được. Hãy kiểm tra mạng và quyền Drive. Nếu Google chặn ứng dụng, hãy dừng và kiểm tra bản phát hành."
-			if e == errMSWaiting {
+			if action.Command == 618 {
+				result.Status = "Không thể kết nối Dropbox. Kiểm tra mạng và quyền truy cập."
+			} else if e == errMSWaiting {
 				result.Status = "OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại."
 			} else if e == errMSLimited {
 				result.Status = "Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau."
@@ -118,7 +126,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		return wincloud.FullView{Status: "Không đọc được hồ sơ đã lưu. Dữ liệu vẫn được giữ nguyên."}
 	}
 	if len(accounts) == 0 && result.Status == "" {
-		result.Status = "Chọn Google Drive hoặc Microsoft OneDrive để đăng nhập."
+		result.Status = "Chọn Google Drive, OneDrive hoặc Dropbox để đăng nhập."
 	}
 	if action.Command == 1 {
 		c.startAccounts(ctx, accounts, connect)
@@ -130,7 +138,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		if l == action.Letter {
 			cmd = action.Command
 		}
-		if !a.IsOneDrive() && (cmd == 609 || cmd >= 1000) {
+		if !a.IsOneDrive() && !a.IsDropbox() && (cmd == 609 || cmd >= 1000) {
 			c.chooseShare(ctx, a, cmd, &result, accounts)
 		}
 		if m != nil && !m.alive() {
@@ -201,6 +209,10 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		if a.IsOneDrive() {
 			card.Title = "OneDrive"
 			card.Microsoft = true
+		}
+		if a.IsDropbox() {
+			card.Title = "Dropbox"
+			card.Dropbox = true
 		}
 		if c.jobs[l] != nil {
 			card.Idle = false

@@ -250,6 +250,9 @@ func msSealed(a *auth.FullAccount, password string) ([]byte, error) {
 		return nil, errMount
 	}
 	content := []byte("[hnd]\ntype = onedrive\ndrive_id = " + a.MSDrive + "\ndrive_type = " + a.MSKind + "\naccess_scopes = " + msScopes + "\ntoken = ")
+	if a.IsDropbox() {
+		content = []byte("[hnd]\ntype = dropbox\ntoken = ")
+	}
 	content = append(content, token...)
 	content = append(content, '\n')
 	defer clear(content)
@@ -325,6 +328,9 @@ func checkOne(ctx context.Context, a *auth.FullAccount) (oneDriveInfo, error) {
 	return d, nil
 }
 func refreshAccount(ctx context.Context, a *auth.FullAccount) error {
+	if a.IsDropbox() {
+		return refreshDropbox(ctx, a)
+	}
 	if !a.IsOneDrive() {
 		return a.Refresh(ctx)
 	}
