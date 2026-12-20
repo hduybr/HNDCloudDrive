@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.88"
+const Version = "0.1.0-dev.89"
 
 var BuildStamp = "unstamped"
 
@@ -58,6 +58,10 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 618 || action.Command == 616 || action.Command == 605 || action.Command == 606 || action.Command == 609 || action.Command >= 1000) {
 		action.Command = 0
 		result.Status = "Đang đồng bộ ngoại tuyến. Vui lòng chờ hoàn tất."
+	}
+	if action.Command == 607 && !c.canExit() {
+		result.Status = "Chưa thể thoát. Hãy đóng tệp đang mở và chờ tải lên hoàn tất."
+		action.Command = -1
 	}
 	if action.Command == 607 {
 		for key, m := range c.mounts {
@@ -129,7 +133,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		result.Status = "Chọn Google Drive, OneDrive hoặc Dropbox để đăng nhập."
 	}
 	if action.Command == 1 {
-		c.startAccounts(ctx, accounts, connect)
+		c.startAccounts(ctx, accounts, connect, action.Update)
 	}
 	for _, a := range accounts {
 		l := a.Letter
@@ -202,17 +206,15 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			result.Status = offline
 		}
 		auto := c.auto[a.Key()]
-		card := wincloud.FullDrive{Letter: l, Email: a.Email, Status: label, Mounted: m != nil, Ready: ready, Idle: idle, Auto: auto != nil && auto.enabled, Offline: offline}
+		card := driveIdentity(a)
+		card.Status = label
+		card.Mounted = m != nil
+		card.Ready = ready
+		card.Idle = idle
+		card.Auto = auto != nil && auto.enabled
+		card.Offline = offline
 		if m != nil {
 			card.MountDone = m.done
-		}
-		if a.IsOneDrive() {
-			card.Title = "OneDrive"
-			card.Microsoft = true
-		}
-		if a.IsDropbox() {
-			card.Title = "Dropbox"
-			card.Dropbox = true
 		}
 		if c.jobs[l] != nil {
 			card.Idle = false

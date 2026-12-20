@@ -72,3 +72,17 @@ func TestReadinessCadence(t *testing.T) {
 		t.Fatal("ready drive")
 	}
 }
+
+func TestPartialViewKeepsControllerSerialized(t *testing.T) {
+	f := fullWindow{busy: true, progress: "loading", result: make(chan FullView, 2)}
+	f.result <- FullView{Partial: true, Drives: []FullDrive{{Letter: "W", Mounted: true, Ready: true}}}
+	f.tick()
+	if !f.busy || len(f.view.Drives) != 1 || !f.view.Drives[0].Ready {
+		t.Fatal("partial view")
+	}
+	f.result <- FullView{}
+	f.tick()
+	if f.busy || f.progress != "" || len(f.view.Drives) != 0 {
+		t.Fatal("final view")
+	}
+}

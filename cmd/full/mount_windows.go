@@ -226,16 +226,39 @@ func (m *mount) stats() (cacheStats, error) {
 	}
 	return *reply.DiskCache, nil
 }
+
+// Check all mounts before disconnecting any, then check each again just
+// before quit. Both counters and open handles must come from one snapshot.
+func (m *mount) canStop() bool {
+	if !m.alive() {
+		return true
+	}
+	var v struct {
+		InUse     *int
+		DiskCache *struct {
+			UploadsQueued, UploadsInProgress, ErroredFiles *int
+			OutOfSpace                                     *bool
+		}
+	}
+	if m.call("vfs/stats", &v) != nil || v.InUse == nil || *v.InUse < 0 || *v.InUse > 1 || v.DiskCache == nil {
+		return false
+	}
+	d := v.DiskCache
+	return d.UploadsQueued != nil && *d.UploadsQueued == 0 && d.UploadsInProgress != nil && *d.UploadsInProgress == 0 && d.ErroredFiles != nil && *d.ErroredFiles == 0 && d.OutOfSpace != nil && !*d.OutOfSpace
+}
+func (c *controller) canExit() bool {
+	for _, m := range c.mounts {
+		if !m.canStop() {
+			return false
+		}
+	}
+	return true
+}
 func (m *mount) stop() error {
 	if !m.alive() {
 		return nil
 	}
-	s, e := m.stats()
-	if e != nil || s.busy() {
-		return errMount
-	}
-	var active struct{ InUse int }
-	if m.call("vfs/stats", &active) != nil || active.InUse > 1 {
+	if !m.canStop() {
 		return errMount
 	}
 	_ = m.call("core/quit", nil)

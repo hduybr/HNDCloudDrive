@@ -33,7 +33,7 @@ func TestParallelStartup(t *testing.T) {
 			return nil, "failed"
 		}
 		return &mount{account: a}, a.Letter
-	})
+	}, nil)
 	if peak.Load() != 3 || calls.Load() != 4 || c.mounts["Y"] != nil || len(c.retry) != 1 || c.retry["Y"].IsZero() {
 		t.Fatal("bad isolation")
 	}
@@ -54,7 +54,7 @@ func BenchmarkStartThree(b *testing.B) {
 			for i := 0; i < b.N; i++ {
 				c := controller{notes: map[string]string{}, retry: map[string]time.Time{}, mounts: map[string]*mount{}}
 				if mode == "parallel" {
-					c.startAccounts(context.Background(), accounts, dial)
+					c.startAccounts(context.Background(), accounts, dial, nil)
 				} else {
 					for _, a := range accounts {
 						c.mounts[a.Letter], c.notes[a.Letter] = dial(context.Background(), a)

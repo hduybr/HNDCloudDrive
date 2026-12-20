@@ -17,6 +17,8 @@ import (
 const fullClass = "HNDCloudDriveFull"
 
 type FullAction struct {
+	Update func(FullView)
+
 	Command      int
 	Letter, Path string
 }
@@ -34,6 +36,8 @@ type FullDrive struct {
 	Quota                                 FullQuota
 }
 type FullView struct {
+	Partial bool
+
 	DuplicateOne  string
 	Drives        []FullDrive
 	Choices       []string
@@ -160,6 +164,15 @@ func (f *fullWindow) start(id int) {
 	if id == 606 {
 		f.progress = "Đang kiểm tra tệp chờ tải lên…"
 	}
+	if id == 1 {
+		ch, h := f.result, f.h
+		act.Update = func(v FullView) {
+			ch <- v
+			if h != 0 {
+				trayUser.NewProc("PostMessageW").Call(h, 0x8042, 0, 0)
+			}
+		}
+	}
 	go func() {
 		f.result <- f.run(act)
 		if f.h != 0 {
@@ -176,6 +189,12 @@ func (f *fullWindow) tick() {
 			f.invalidate()
 		}
 	case v := <-f.result:
+		if v.Partial {
+			f.view = v
+			f.resumeOpens()
+			f.invalidate()
+			return
+		}
 		f.busy = false
 		f.scheduleRefresh(v, time.Now())
 		if v.Exit {
@@ -366,7 +385,7 @@ func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAc
 	if h == 0 {
 		return errors.New("window")
 	}
-	f := &fullWindow{lang: savedLanguage(), h: h, integrated: integrated, run: run, result: make(chan FullView, 1), version: version, stamp: stamp}
+	f := &fullWindow{lang: savedLanguage(), h: h, integrated: integrated, run: run, result: make(chan FullView, 24), version: version, stamp: stamp}
 	if err := f.images.load(); err != nil {
 		trayUser.NewProc("DestroyWindow").Call(h)
 		return err

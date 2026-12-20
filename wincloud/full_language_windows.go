@@ -57,8 +57,9 @@ func (f *fullWindow) languageMenu() {
 // Only translate application strings. Never pass user file names, email
 // addresses, or shared drive names through the dictionary.
 var translations = map[string][2]string{
-	"Đồng bộ ổ ":                        {"Sync drive ", "同步驱动器 "},
-	"Tài khoản Dropbox này đã kết nối.": {"This Dropbox account is already connected.", "此 Dropbox 账号已连接。"},
+	"Đồng bộ ổ ": {"Sync drive ", "同步驱动器 "},
+	"Đã gắn ổ":   {"Connected", "已连接"},
+	"Tài khoản Dropbox này đã kết nối.":                                         {"This Dropbox account is already connected.", "此 Dropbox 账号已连接。"},
 	"Không thể kết nối Dropbox. Kiểm tra mạng và quyền truy cập.":               {"Check your connection and Dropbox permissions.", "请检查网络和 Dropbox 权限。"},
 	"Hãy đăng nhập Dropbox và kiểm tra quyền của rclone.":                       {"Sign in to Dropbox and review rclone permissions.", "请登录 Dropbox 并检查 rclone 权限。"},
 	"Chọn Google Drive, OneDrive hoặc Dropbox để đăng nhập.":                    {"Select Google Drive, OneDrive or Dropbox to sign in.", "请选择 Google Drive、OneDrive 或 Dropbox 登录。"},
