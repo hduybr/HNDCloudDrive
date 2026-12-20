@@ -1,19 +1,21 @@
 # Full · My Drive for Windows x64
 
-## [Tải HND CloudDrive Full dev.80 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.80/HNDCloudDrive-Full-0.1.0-dev.80-win-x64-Setup.exe)
+**Google Drive · Microsoft OneDrive · Dropbox** — Chọn **Thêm tài khoản**, chọn dịch vụ và kiểm tra quyền trong trình duyệt. OneDrive và Dropbox dùng rclone. Thay đổi hoặc xóa tệp sẽ tác động lên dữ liệu đám mây. Chỉ đồng bộ ngoại tuyến toàn ổ khi bạn chủ động chọn và có đủ dung lượng. Với Dropbox, chỉ sao chép liên kết chia sẻ đã có. Nếu chưa có, mở Dropbox trên web để tạo liên kết và kiểm tra quyền.
 
-**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.80) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.80/SHA256SUMS.txt)
+## [Tải HND CloudDrive Full dev.88 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.88/HNDCloudDrive-Full-0.1.0-dev.88-win-x64-Setup.exe)
 
-- Nhấp chuột phải vào ổ HND để thêm tài khoản Google. Với một tệp hoặc thư mục đã tải lên My Drive, chọn **Sao chép liên kết Google Drive** hoặc **Mở trên Drive để chia sẻ**. Trên Windows 11, hãy xem **Hiển thị thêm tùy chọn**. Sao chép không cấp quyền. Kiểm tra tài khoản, người nhận và quyền trên Google trước khi chia sẻ. Cần có mạng và đường dẫn xác định được duy nhất. Chưa hỗ trợ ổ chỉ đọc và lối tắt.
+**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.88) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.88/SHA256SUMS.txt)
+
+- Nhấp chuột phải vào ổ HND để thêm tài khoản. Với một tệp hoặc thư mục đã tải lên My Drive, chọn **Sao chép liên kết đám mây** hoặc **Mở trên web để chia sẻ**. Trên Windows 11, hãy xem **Hiển thị thêm tùy chọn**. Sao chép không cấp quyền. Kiểm tra tài khoản, người nhận và quyền trên Google trước khi chia sẻ. Cần có mạng và đường dẫn xác định được duy nhất. Chưa hỗ trợ ổ chỉ đọc và lối tắt.
 - Trong This PC, mỗi ổ hiển thị email Google. Tên dài có thể bị rút gọn. RO đánh dấu ổ chỉ đọc. Hãy che email trước khi chia sẻ ảnh màn hình.
 - Bấm lá cờ cạnh HND CloudDrive để chọn Việt Nam, English hoặc 简体中文. Ứng dụng nhớ lựa chọn theo tài khoản Windows. Hộp thoại hệ thống và bộ cài dùng ngôn ngữ riêng.
-- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Đăng nhập Google** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.80 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
+- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Thêm tài khoản → Google Drive** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.88 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
 - My Drive ưu tiên ổ Z: và chọn chữ cái trống tiếp theo nếu Z: đang bận khi thêm tài khoản. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
 - **Xóa hoặc sửa tệp trong ổ sẽ thay đổi dữ liệu thật trên Drive.** Thử trên bản sao và giữ bản sao lưu riêng. Nút × thu nhỏ ứng dụng. Đóng các tệp đang sửa, chờ tải lên xong rồi chọn **Thoát ứng dụng** trước khi cập nhật. Workspace và Viewer là các bản riêng.
 
 ## Cài đặt và sử dụng
 
-1. Windows 10 x64 từ build 19041 hoặc Windows 11 x64. Dùng PowerShell `Get-FileHash -Algorithm SHA256 .\HNDCloudDrive-Full-0.1.0-dev.80-win-x64-Setup.exe` rồi đối chiếu SHA256SUMS.txt. Giữ nguyên bảo vệ Windows. Bộ cài cần Internet và quyền quản trị nếu phải cài WinFsp. Có thể cài [WinFsp](https://winfsp.dev/) trước.
+1. Windows 10 x64 từ build 19041 hoặc Windows 11 x64. Dùng PowerShell `Get-FileHash -Algorithm SHA256 .\HNDCloudDrive-Full-0.1.0-dev.88-win-x64-Setup.exe` rồi đối chiếu SHA256SUMS.txt. Giữ nguyên bảo vệ Windows. Bộ cài cần Internet và quyền quản trị nếu phải cài WinFsp. Có thể cài [WinFsp](https://winfsp.dev/) trước.
 2. Với bộ cài chính thức, xem **Quyền riêng tư** rồi bấm **Đăng nhập Google**. Chỉ với bản tự biên dịch chưa tích hợp OAuth, bạn cần bật Google Drive API trong dự án của bạn. Cấu hình Google Auth Platform, thêm phạm vi `https://www.googleapis.com/auth/drive`, tạo OAuth Desktop app và tải JSON. Khi dự án đang Testing, thêm từng tài khoản trong Audience → Test users. Lỗi 403 cũng có thể do chính sách quản trị. Không gửi JSON hoặc mã xác thực trong Issues.
 3. Chọn đúng tài khoản trong trình duyệt. Không chọn một tài khoản khác để thay thế phiên hết hạn. Để cấp lại quyền, dùng nút thêm và chọn lại đúng tài khoản cũ. Mỗi người dùng Windows có phiên và thư mục đệm riêng cho từng tài khoản Google.
 4. Nhấp đúp biểu tượng để mở ổ. Nhấn chuột phải hoặc chọn **⋯** để mở menu theo ổ. Ổ đã có người dùng sẽ không bị ghi đè. Khi mất mạng, một số dữ liệu đã lưu đệm có thể còn đọc được. Mở lại ứng dụng cần mạng để xác minh tài khoản. Có thể chọn tự chạy khi vào Windows trong bộ cài.
@@ -58,12 +60,18 @@ The default build prompts for your own OAuth Desktop JSON on first use. For a di
 
 For a signed build, install the trusted code signing certificate under CurrentUser\My with access to its private key. Put the Windows SDK SignTool on PATH. Pass both `-SigningThumbprint` and `-TimestampUrl` (the provider’s HTTPS RFC 3161 endpoint) to `packaging/build-full.ps1`. SignTool uses SHA-256 for the file and timestamp. The build verifies the signer, trust and timestamp on the app before packaging and again on Setup before checksumming. With neither parameter it produces an unsigned preview. Check the mode in BUILD.txt. Never commit private keys.
 
-## OneDrive development build (dev.81)
+## Microsoft OneDrive
 
-This feature is under test. The download at the top of this page is still the previous Google-only release.
+Adding another Microsoft account can be delayed by rate limits. Keep the app open during automatic retries.
 
 Choose **Thêm tài khoản → Microsoft OneDrive**. Microsoft displays the shared rclone client. Verify the app and account before granting access. The requested delegated scopes are User.Read, Files.ReadWrite and offline_access. This allows reading your profile, changing and deleting your files, and renewing authorization in the background. Organization policies may block consent. No app password or client secret is requested. Microsoft privacy information is at https://privacy.microsoft.com/privacystatement.
 
 Each account keeps a separate Windows DPAPI profile, cache and offline working tree. A short-lived encrypted rclone config is used for token renewal. Drive identity is checked against Microsoft Graph. The default OneDrive is supported, excluding SharePoint site selection and shared libraries. The displayed email can appear in Explorer screenshots. Use sample files and wait for pending writes before disconnecting. Initial offline synchronization is opt-in and downloads the drive contents. Enable automatic sync only after an initial sync and backup.
 
 In Explorer, copy a cloud link or open the item in a browser to manage access. Links are existing web URLs, not new permissions. Check who can already access them. Revoke the rclone grant in Microsoft account settings if needed. This can affect other tools using the same grant.
+
+## Dropbox preview
+
+Use **Add account → Dropbox** and review the rclone authorization screen. This preview uses the bundled rclone OAuth client. Access includes reading and changing files, including deletion. Revoke the grant in Dropbox connected apps if needed. Revoking a shared grant may also affect other rclone connections. Never send an access token or password to the project.
+
+A verified account ID separates each protected profile, drive cache and offline copy. Team space usage may be unavailable. Offline sync is a full copy when explicitly enabled. Start with test data. Email labels appear in This PC. Existing shared links may grant access to anyone holding the link. Copy requires a unique direct link to the selected item. If unavailable, review sharing on dropbox.com.

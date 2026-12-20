@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.87"
+const Version = "0.1.0-dev.88"
 
 var BuildStamp = "unstamped"
 

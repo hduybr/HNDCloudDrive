@@ -31,7 +31,7 @@ AppMutex=Local\HNDCloudDriveFull
 RestartApplications=no
 
 [Messages]
-ReadyLabel1=Install HND CloudDrive Full for this user. Choose Google Drive or OneDrive after setup. OneDrive uses rclone for Microsoft sign-in. File changes and deletions affect the connected cloud account. Google sign-in on source builds may require a Desktop OAuth JSON. If missing, WinFsp will be downloaded and installed with Windows approval.
+ReadyLabel1=Install HND CloudDrive Full for this user. Choose Google Drive, OneDrive or Dropbox after setup. Microsoft and Dropbox sign-in use rclone. File changes and deletions affect the connected cloud account. Google sign-in on source builds may require a Desktop OAuth JSON. If missing, WinFsp will be downloaded and installed with Windows approval.
 FinishedHeadingLabel=HND CloudDrive Full is ready
 
 [Files]

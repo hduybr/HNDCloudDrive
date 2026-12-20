@@ -85,7 +85,7 @@ func FullAccounts() ([]*FullAccount, error) {
 		a := new(FullAccount)
 		e = json.Unmarshal(raw, a)
 		clear(raw)
-		if e != nil || a.IsOneDrive() || a.IsDropbox() || a.Letter != string(ch) || !validAccountID(a.ID) || seen[a.ID] || a.Token == nil || a.Token.RefreshToken == "" {
+		if e != nil || a.MSDrive != "" || a.MSKind != "" || a.DropboxID != "" || a.Letter != string(ch) || !validAccountID(a.ID) || seen[a.ID] || a.Token == nil || a.Token.RefreshToken == "" {
 			return nil, ErrFullAccount
 		}
 		if _, e = a.Config(); e != nil {
