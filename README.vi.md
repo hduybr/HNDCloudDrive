@@ -2,13 +2,14 @@
 
 [English](README.md) · [Kiến trúc](docs/design.md) · [Kết quả thử nghiệm](docs/validation.md)
 
-## [Tải HND CloudDrive Full dev.79 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.79/HNDCloudDrive-Full-0.1.0-dev.79-win-x64-Setup.exe)
+## [Tải HND CloudDrive Full dev.80 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.80/HNDCloudDrive-Full-0.1.0-dev.80-win-x64-Setup.exe)
 
-**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.79) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.79/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
+**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.80) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.80/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
 
+- Nhấp chuột phải vào ổ HND để thêm tài khoản Google. Với một tệp hoặc thư mục đã tải lên My Drive, chọn **Sao chép liên kết Google Drive** hoặc **Mở trên Drive để chia sẻ**. Trên Windows 11, hãy xem **Hiển thị thêm tùy chọn**. Sao chép không cấp quyền. Kiểm tra tài khoản, người nhận và quyền trên Google trước khi chia sẻ. Cần có mạng và đường dẫn xác định được duy nhất. Chưa hỗ trợ ổ chỉ đọc và lối tắt.
 - Trong This PC, mỗi ổ hiển thị email Google. Tên dài có thể bị rút gọn. RO đánh dấu ổ chỉ đọc. Hãy che email trước khi chia sẻ ảnh màn hình.
 - Bấm lá cờ cạnh HND CloudDrive để chọn Việt Nam, English hoặc 简体中文. Ứng dụng nhớ lựa chọn theo tài khoản Windows. Hộp thoại hệ thống và bộ cài dùng ngôn ngữ riêng.
-- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Đăng nhập Google** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.79 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
+- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Đăng nhập Google** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.80 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
 - Nhấp đúp biểu tượng để mở ổ. Nhấn chuột phải hoặc **⋯** để chọn thao tác cho từng ổ. Nhấn icon HND để xem quyền riêng tư hoặc thoát. **Giới thiệu** hiện tác giả, số bản dựng và thời gian. Dung lượng Google có thể bao gồm Gmail và Google Photos.
 - My Drive ưu tiên ổ Z: và chọn chữ cái trống tiếp theo nếu Z: đang bận khi thêm tài khoản. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
 - **Xóa hoặc sửa tệp trong ổ sẽ thay đổi dữ liệu thật trên Drive.** Thử trên bản sao và giữ bản sao lưu riêng. Nút × thu nhỏ ứng dụng. Đóng các tệp đang sửa, chờ tải lên xong rồi chọn **Thoát ứng dụng** trước khi cập nhật. Workspace và Viewer là các bản riêng.

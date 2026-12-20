@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.79"
+const Version = "0.1.0-dev.80"
 
 var BuildStamp = "unstamped"
 
@@ -186,6 +186,17 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	return result
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--remove-explorer-menus" {
+		wincloud.RemoveFullExplorerMenus()
+		return
+	}
+	if len(os.Args) == 3 && strings.HasPrefix(os.Args[1], "--explorer-") {
+		if explorerCommand(os.Args[1], os.Args[2]) != nil {
+			wincloud.ExplorerError()
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 {
 		if len(os.Args) == 2 && os.Args[1] == "--version" {
 			fmt.Println(Version, BuildStamp)

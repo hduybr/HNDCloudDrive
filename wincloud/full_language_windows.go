@@ -34,6 +34,7 @@ func (f *fullWindow) setLanguage(i int) {
 		return
 	}
 	f.lang = i
+	f.syncExplorer(f.view.Drives)
 	k, _, e := registry.CreateKey(registry.CURRENT_USER, localeKey, registry.SET_VALUE)
 	if e == nil {
 		defer k.Close()

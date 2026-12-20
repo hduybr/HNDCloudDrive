@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.80 - 2026-12-20
+
+- Add a Google account from the Explorer context menu of a connected HND drive. Copy an existing Google Drive link or open the selected My Drive item in a browser to manage sharing. No permissions are changed by the app.
+
 ## 0.1.0-dev.79 - 2026-12-20
 
 - Cache and draw both drive images directly in the panel buffer. Open a mounted drive without waiting for another account's sign-in or quota checks. Discard pending requests when the mount changes.

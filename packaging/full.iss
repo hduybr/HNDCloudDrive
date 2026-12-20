@@ -52,6 +52,9 @@ Name: "{userprograms}\HND CloudDrive Full"; Filename: "{app}\HNDCloudDrive-Full.
 
 Name: "{userdesktop}\HND CloudDrive Full"; Filename: "{app}\HNDCloudDrive-Full.exe"; WorkingDir: "{app}"
 
+[UninstallRun]
+Filename: "{app}\HNDCloudDrive-Full.exe"; Parameters: "--remove-explorer-menus"; Flags: runhidden waituntilterminated skipifdoesntexist
+
 [Run]
 Filename: "{app}\HNDCloudDrive-Full.exe"; Description: "Open HND CloudDrive Full"; Flags: postinstall nowait skipifsilent
 

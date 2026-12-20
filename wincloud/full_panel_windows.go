@@ -37,6 +37,7 @@ type FullView struct {
 	Exit          bool
 }
 type fullWindow struct {
+	shellKey                           string
 	opening                            map[string]time.Time
 	waiting                            map[string]openWait
 	openResult                         chan string
@@ -168,6 +169,7 @@ func (f *fullWindow) tick() {
 		}
 		f.progress = ""
 		f.view = v
+		f.syncExplorer(v.Drives)
 		f.resumeOpens()
 		if f.page*2 >= len(v.Drives) {
 			f.page = 0
@@ -208,6 +210,11 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 	if f := fullActive; f != nil && f.h == h {
 		x, y := int(int16(l)), int(int16(l>>16))
 		switch msg {
+		case fullExplorerMsg:
+			return f.explorerAction(w, l)
+		case fullExplorerMsg + 1:
+			f.start(603)
+			return 0
 		case 0x0f:
 			f.paint()
 			return 0
@@ -333,6 +340,7 @@ func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAc
 		}
 	}
 	fullActive = f
+	defer f.syncExplorer(nil)
 	defer func() { fullActive = nil }()
 	trayUser.NewProc("SetTimer").Call(h, 1, 250, 0)
 	trayUser.NewProc("ShowWindow").Call(h, 5)
