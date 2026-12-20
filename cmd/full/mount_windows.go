@@ -92,7 +92,7 @@ func occupied(letter string) bool {
 	_, e = windows.QueryDosDevice(n, &buf[0], uint32(len(buf)))
 	return !errors.Is(e, windows.ERROR_FILE_NOT_FOUND)
 }
-func startMount(a *auth.FullAccount) (*mount, error) {
+func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 	path, e := enginePath()
 	if e != nil {
 		return nil, e
@@ -105,7 +105,11 @@ func startMount(a *auth.FullAccount) (*mount, error) {
 	if e != nil {
 		return nil, e
 	}
-	cache := filepath.Join(base, "HNDCloudDrive-Full", "cache", a.Key())
+	key := a.Key()
+	if root != nil {
+		key += fmt.Sprintf("-shared-%x", sha256.Sum256([]byte(root.ID)))
+	}
+	cache := filepath.Join(base, "HNDCloudDrive-Full", "cache", key)
 	if e = os.MkdirAll(cache, 0700); e != nil {
 		return nil, e
 	}
@@ -128,6 +132,14 @@ func startMount(a *auth.FullAccount) (*mount, error) {
 		"--vfs-cache-mode", "full", "--vfs-cache-min-free-space", "1Gi", "--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
 		"--vfs-write-back", "2s", "--dir-cache-time", "2m", "--poll-interval", "10s", "--drive-use-trash=true", "--drive-export-formats", "url",
 		"--drive-chunk-size", "16Mi", "--buffer-size", "8Mi", "--transfers", "4", "--rc", "--rc-addr", m.addr, "--no-console"}
+	if root != nil {
+		args = append(args, "--read-only")
+		if root.ID == "" {
+			args = append(args, "--drive-shared-with-me")
+		} else {
+			args = append(args, "--drive-team-drive", root.ID)
+		}
+	}
 	cmd := exec.Command(path, args...)
 	cmd.Env = append(env, "RCLONE_RC_USER=hnd", "RCLONE_RC_PASS="+m.password)
 	cmd.Dir = filepath.Dir(path)
@@ -209,7 +221,7 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 		}
 		return nil, "Chưa xác minh được tài khoản. Kiểm tra kết nối mạng."
 	}
-	m, e := startMount(a)
+	m, e := startMount(a, nil)
 	if e != nil {
 		return nil, "Không khởi động được ổ. Kiểm tra WinFsp và bộ cài."
 	}

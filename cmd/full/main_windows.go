@@ -14,14 +14,19 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.70"
+const Version = "0.1.0-dev.71"
 
 var BuildStamp = "unstamped"
 
 type controller struct {
-	mounts map[string]*mount
-	notes  map[string]string
-	retry  map[string]time.Time
+	shares      map[string]shareView
+	choices     []sharedRoot
+	choiceOwner string
+	jobs        map[string]chan error
+	results     map[string]string
+	mounts      map[string]*mount
+	notes       map[string]string
+	retry       map[string]time.Time
 }
 
 func launch(target string) error {
@@ -40,6 +45,15 @@ func browser(url string) error {
 func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	ctx := context.Background()
 	var result wincloud.FullView
+	if c.shares == nil {
+		c.shares = map[string]shareView{}
+		c.jobs = map[string]chan error{}
+		c.results = map[string]string{}
+	}
+	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 605 || action.Command == 606) {
+		action.Command = 0
+		result.Status = "Đang đồng bộ ngoại tuyến. Vui lòng chờ hoàn tất."
+	}
 	if action.Command == 607 {
 		for key, m := range c.mounts {
 			if m.stop() != nil {
@@ -77,6 +91,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		cmd := 0
 		if l == action.Letter {
 			cmd = action.Command
+		}
+		if cmd == 609 || cmd >= 1000 {
+			c.chooseShare(ctx, a, cmd, &result, accounts)
 		}
 		if m != nil && !m.alive() {
 			delete(c.mounts, l)
@@ -130,8 +147,16 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		} else if cmd == 604 {
 			result.Status = "Chọn Kết nối lại để gắn ổ."
 		}
+		offline := c.offline(ctx, a, cmd, m)
+		if offline != "" && l == action.Letter && result.Status == "" {
+			result.Status = offline
+		}
+		if c.jobs[l] != nil {
+			label += " · Đang đồng bộ ngoại tuyến"
+		}
 		result.Rows = append(result.Rows, l+":     "+a.Email+"      ·      "+label)
 	}
+	c.showShares(action, &result)
 	if result.Status == "" {
 		result.Status = "My Drive  ·  Tệp được tải khi mở. Google Tài liệu, Trang tính và Trang trình bày mở trong trình duyệt."
 	}

@@ -18,9 +18,11 @@ type FullAction struct {
 	Letter, Path string
 }
 type FullView struct {
-	Rows   []string
-	Status string
-	Exit   bool
+	Rows    []string
+	Choices []string
+	Owner   string
+	Status  string
+	Exit    bool
 }
 type fullWindow struct {
 	h        uintptr
@@ -57,6 +59,23 @@ func (f *fullWindow) start(id int) {
 	if id == 603 {
 		viewText(f.controls[602], "Hãy chọn tài khoản và xác nhận quyền trong trình duyệt Google.")
 	}
+	if id == 609 {
+		viewText(f.controls[602], "Đang tìm bộ nhớ dùng chung…")
+	}
+	if id == 610 {
+		if act.Letter == "" {
+			return
+		}
+		msg, title := trayUTF("Đồng bộ My Drive "+act.Letter+": với thư mục riêng trên máy? Lần đầu tải về các tệp thông thường. Các lần tiếp theo có thể sửa tệp thật trên cả hai phía. Hãy đóng tệp đang sửa và sao lưu trước. Xung đột giữ hai bản. Tệp Google và lối tắt được bỏ qua."), trayUTF("Bản ngoại tuyến · Đồng bộ hai chiều")
+		f.busy = true
+		yes, _, _ := trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x134)
+		runtime.KeepAlive(msg)
+		runtime.KeepAlive(title)
+		f.busy = false
+		if yes != 6 {
+			return
+		}
+	}
 	if id == 607 {
 		viewText(f.controls[602], "Đang kiểm tra hàng đợi trước khi thoát…")
 	}
@@ -85,6 +104,15 @@ func (f *fullWindow) tick() {
 		f.rows = v.Rows
 		f.send(601, 0x186, uintptr(i), 0)
 		viewText(f.controls[602], v.Status)
+		if len(v.Choices) > 0 {
+			f.busy = true
+			choice := f.shareMenu(v.Choices)
+			if choice > 0 {
+				go func() { f.result <- f.run(FullAction{Letter: v.Owner, Command: 999 + choice}) }()
+			} else {
+				f.busy = false
+			}
+		}
 		if len(f.rows) > 0 {
 			viewText(f.controls[603], "+ Thêm tài khoản")
 		}
@@ -100,7 +128,7 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case 0x111:
 			id := int(w & 65535)
 			if l != 0 && l == f.controls[id] {
-				if id >= 603 && id <= 607 && w>>16 == 0 {
+				if id >= 603 && id <= 611 && id != 608 && w>>16 == 0 {
 					f.start(id)
 				}
 				if id == 601 && w>>16 == 2 {
@@ -149,7 +177,7 @@ func RunFullPanel(title string, run func(FullAction) FullView) error {
 		return errors.New("class")
 	}
 	defer runtime.KeepAlive(name)
-	h := wuCreateWindow(fullClass, title, 0xca0000, -2147483648, 0, 730, 368, 0, 0, instance)
+	h := wuCreateWindow(fullClass, title, 0xca0000, -2147483648, 0, 730, 423, 0, 0, instance)
 	if h == 0 {
 		return errors.New("window")
 	}
@@ -169,7 +197,10 @@ func RunFullPanel(title string, run func(FullAction) FullView) error {
 		{605, "BUTTON", "Kết nối lại", 310, 208, 125, 35, 0x10000},
 		{606, "BUTTON", "Ngắt ổ", 444, 208, 112, 35, 0x10000},
 		{607, "BUTTON", "Thoát ứng dụng", 565, 208, 129, 35, 0x10000},
-		{608, "STATIC", "Thay đổi trong ổ đĩa sẽ cập nhật Google Drive, kể cả thao tác xóa. Nút × thu nhỏ cửa sổ.\r\nĐóng tệp đang sửa trước khi ngắt ổ. Dùng nút Thoát ứng dụng để dừng các ổ đĩa.", 18, 260, 678, 55, 0},
+		{609, "BUTTON", "Mục dùng chung…", 18, 254, 170, 35, 0x10000},
+		{610, "BUTTON", "Đồng bộ ngoại tuyến…", 198, 254, 222, 35, 0x10000},
+		{611, "BUTTON", "Mở thư mục ngoại tuyến", 430, 254, 264, 35, 0x10000},
+		{608, "STATIC", "Thay đổi trong ổ đĩa sẽ cập nhật Google Drive, kể cả thao tác xóa. Nút × thu nhỏ cửa sổ.\r\nĐóng tệp đang sửa trước khi ngắt ổ. Dùng nút Thoát ứng dụng để dừng các ổ đĩa.", 18, 307, 678, 55, 0},
 	} {
 		ctrl := wuCreateWindow(c.class, c.text, 0x50000000|c.style, c.x, c.y, c.width, c.height, h, uintptr(c.id), instance)
 		if ctrl == 0 {
@@ -194,4 +225,24 @@ func RunFullPanel(title string, run func(FullAction) FullView) error {
 			trayUser.NewProc("DispatchMessageW").Call(uintptr(unsafe.Pointer(&m)))
 		}
 	}
+}
+
+func (f *fullWindow) shareMenu(names []string) int {
+	menu, _, _ := trayUser.NewProc("CreatePopupMenu").Call()
+	if menu == 0 {
+		return 0
+	}
+	defer trayUser.NewProc("DestroyMenu").Call(menu)
+	for i, n := range names {
+		if !trayAppend(menu, 0, uintptr(i+1), n) {
+			return 0
+		}
+	}
+	var bounds struct{ left, top, right, bottom int32 }
+	ok, _, _ := trayUser.NewProc("GetWindowRect").Call(f.controls[609], uintptr(unsafe.Pointer(&bounds)))
+	if ok == 0 {
+		return 0
+	}
+	id, _, _ := trayUser.NewProc("TrackPopupMenu").Call(menu, 0x180, uintptr(bounds.left), uintptr(bounds.bottom), 0, f.h, 0)
+	return int(id)
 }

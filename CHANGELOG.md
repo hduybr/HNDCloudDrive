@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.71 - 2026-12-20
+
+- Retry transient OAuth errors without asking for Google consent. Refresh an early-rejected access token once and verify account identity before persistence.
+- Add read-only Shared with me and Shared drive mounts, plus opt-in manual offline reconciliation for ordinary My Drive files. Preserve simultaneous edits as numbered conflict copies and stop on detected deletions. See [setup and safety](docs/full.md).
+
 ## 0.1.0-dev.70 - 2026-12-20
 
 - Introduce Full for My Drive with independent account letters, on-demand cache, recursive folders, native Google document links and asynchronous writes. See [setup and safety](docs/full.md).

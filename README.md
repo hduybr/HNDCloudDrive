@@ -2,13 +2,14 @@
 
 [Tiếng Việt](README.vi.md) · [Design](docs/design.md) · [Test results](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-## [Download HND CloudDrive Full dev.70 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.70/HNDCloudDrive-Full-0.1.0-dev.70-win-x64-Setup.exe)
+## [Download HND CloudDrive Full dev.71 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.71/HNDCloudDrive-Full-0.1.0-dev.71-win-x64-Setup.exe)
 
-**Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.70) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.70/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
+**Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.71) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.71/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
 
 - Wait for Workspace uploads to finish and close it to free Z:. Install Full and approve WinFsp if required. Choose **Đăng nhập Google** and your own Desktop OAuth JSON. The `drive` scope allows reading, creating, changing and deleting Drive files. Only proceed with a trusted project and installer.
 - My Drive appears on Z:. **+ Thêm tài khoản** adds Y: or another available letter. Recursive on-demand access replaces the Workspace 64-file and 5 MiB limits. Google documents open as links. Provider quotas and local cache space still apply.
 - **Edits and deletions affect your actual Drive.** Test with copies and keep independent backups. Closing the window minimizes it. Close files, wait for uploads, then select **Thoát ứng dụng** before updating. Workspace and Viewer are separate products.
+- **Mục dùng chung…** mounts Shared with me or a Shared drive read-only for this session. **Đồng bộ ngoại tuyến…** makes a separate local copy of regular My Drive files. Run it again online to reconcile edits. See [conflicts and deletion safeguards](docs/full.md) and [privacy](https://hduybr.github.io/HNDCloudDrive/privacy.html).
 
 ## [Download Workspace dev.69 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.69/HNDCloudDrive-Workspace-0.1.0-dev.69-win-x64-Setup.exe)
 

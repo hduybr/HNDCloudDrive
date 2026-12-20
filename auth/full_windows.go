@@ -108,6 +108,9 @@ func fullIdentity(ctx context.Context, t *oauth2.Token) (string, string, error) 
 	var x struct {
 		User struct{ PermissionID, EmailAddress string }
 	}
+	if res.StatusCode == http.StatusUnauthorized {
+		return "", "", ErrReauthorize
+	}
 	if res.StatusCode != 200 || readWorkspaceAuthReply(res.Body, &x) != nil || !validAccountID(x.User.PermissionID) {
 		return "", "", ErrFullAccount
 	}
@@ -120,18 +123,31 @@ func (a *FullAccount) Refresh(ctx context.Context) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
-	t, e := cfg.TokenSource(context.WithValue(ctx, oauth2.HTTPClient, workspaceAuthHTTP(nil)), a.Token).Token()
+	return a.refreshIdentity(ctx, cfg, a.Token, true)
+}
+
+func (a *FullAccount) refreshIdentity(ctx context.Context, cfg oauth2.Config, from *oauth2.Token, retry bool) error {
+	t, e := cfg.TokenSource(context.WithValue(ctx, oauth2.HTTPClient, workspaceAuthHTTP(nil)), from).Token()
 	if e != nil {
-		return ErrReauthorize
+		return classify(e)
 	}
 	if s, ok := t.Extra("scope").(string); ok && !hasScope(s, DriveScope) {
 		return ErrReauthorize
 	}
 	who, email, e := fullIdentity(ctx, t)
+	if errors.Is(e, ErrReauthorize) && retry && t.AccessToken == from.AccessToken {
+		// An access token can become invalid before its advertised expiry.
+		expired := *t
+		expired.AccessToken = ""
+		return a.refreshIdentity(ctx, cfg, &expired, false)
+	}
+	if errors.Is(e, ErrReauthorize) {
+		return e
+	}
 	if e != nil || who != a.ID {
 		return ErrFullAccount
 	}
-	if a.Token.AccessToken == t.AccessToken && a.Token.RefreshToken == t.RefreshToken && a.Email == email {
+	if a.Token.Expiry.Equal(t.Expiry) && a.Token.AccessToken == t.AccessToken && a.Token.RefreshToken == t.RefreshToken && a.Email == email {
 		return nil
 	}
 	a.Token = t
