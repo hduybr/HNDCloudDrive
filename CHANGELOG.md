@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.68 - 2026-12-20
+
+- Add Workspace Desktop with explicit Google Desktop client import, protected sign-in, local Z: access when free and scoped versioned files. Viewer dev.65 remains available separately.
+- Include the dedicated per-user installer, ICT build metadata, account checks, conflict and reconnect tests. See [limits and setup](docs/workspace.md).
+
 ## 0.1.0-dev.65 · Isolated Windows 10 workspace diagnostic
 
 - Add an offline regular-folder self-test for append-only copies. It uses three generated same-length saves, readback hashes and retry after a simulated lost acknowledgement.

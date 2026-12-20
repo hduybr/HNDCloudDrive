@@ -1,0 +1,7 @@
+HND CloudDrive Workspace | Preview
+Use only disposable test copies. Keep the window open or minimized.
+Sign in with your own Google Desktop OAuth JSON and drive.file.
+Open the dedicated folder or Z: when available. Up to 64 files, 5 MiB each.
+Use simple ASCII names with extensions. No subfolders or deletion sync.
+Do not edit the internal version files on Drive. Retain local originals.
+https://github.com/hduybr/HNDCloudDrive/blob/main/docs/workspace.md

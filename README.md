@@ -2,7 +2,17 @@
 
 [Tiếng Việt](README.vi.md) · [Design](docs/design.md) · [Test results](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-HND CloudDrive is an experimental Google Drive client for Windows 11 x64, written in Go. It uses the Windows Cloud Files API to show files in Explorer. The goal is to let people keep working on cached documents during network outages and make pending changes recoverable.
+HND CloudDrive is an experimental Google Drive client for Windows x64. Workspace syncs a dedicated local folder. The separate Viewer browses Drive metadata. The Cloud Files provider remains under development.
+
+## [Download Workspace dev.68 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.68/HNDCloudDrive-Workspace-0.1.0-dev.68-win-x64-Setup.exe)
+
+**Unsigned preview. Use disposable copies only.** [Build time and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.68) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.68/SHA256SUMS.txt) · [Feedback](https://github.com/hduybr/HNDCloudDrive/issues/new)
+
+Workspace installs beside Viewer dev.65. Close Workspace before updating. Verify the installer hash and keep Windows protections enabled. Open **HND CloudDrive Workspace**, select **Sign in with Google**, choose your own Desktop OAuth JSON once and grant `drive.file`. Enable the Drive API and add the account to Test users for a project in Testing.
+
+- Select **Open folder** or use Z: when available. Create and close `Example.txt`. Keep the app running and wait for the check or select **Check now**. Minimize to continue syncing.
+- Up to 64 top-level files of 5 MiB each. Use simple ASCII names with extensions. Subfolders, delete propagation, joining another computer and full My Drive sync are unsupported.
+- Drive stores app-managed .bin versions. Keep independent originals. Do not edit the backing structure on the web. See [setup and limits](docs/workspace.md).
 
 ## [Download HND CloudDrive Preview for Windows x64 (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.65/HNDCloudDrive-Preview-0.1.0-dev.65-win-x64-Setup.exe)
 

@@ -2,7 +2,17 @@
 
 [English](README.md) · [Kiến trúc](docs/design.md) · [Kết quả thử nghiệm](docs/validation.md)
 
-HND CloudDrive đưa Google Drive vào File Explorer trên Windows 11 x64. Mục tiêu là mở nhanh tài liệu đã lưu cục bộ, tiếp tục làm việc khi mất mạng và giữ lại những thay đổi chưa được máy chủ xác nhận.
+HND CloudDrive dành cho Windows x64. Workspace đồng bộ một thư mục riêng, còn Viewer giúp duyệt thông tin trên Google Drive. Tính năng tích hợp toàn bộ My Drive trong File Explorer vẫn đang phát triển.
+
+## [Tải Workspace dev.68 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.68/HNDCloudDrive-Workspace-0.1.0-dev.68-win-x64-Setup.exe)
+
+**Bản thử nghiệm chưa ký số. Chỉ dùng bản sao để thử.** [Ngày giờ build và ghi chú](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.68) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.68/SHA256SUMS.txt) · [Góp ý](https://github.com/hduybr/HNDCloudDrive/issues/new)
+
+Workspace cài riêng, giữ nguyên Viewer dev.65. Đóng Workspace trước khi cập nhật. Kiểm tra SHA-256 của bộ cài, giữ nguyên bảo vệ Windows và mở **HND CloudDrive Workspace**. Chọn **Đăng nhập Google**, chọn JSON OAuth Desktop của bạn lần đầu rồi cấp quyền `drive.file` cho tệp của ứng dụng. Muốn dùng dự án ở chế độ Testing, thêm tài khoản vào Test users và bật Drive API.
+
+- Chọn **Mở thư mục** hoặc dùng Z: khi còn trống. Thử tạo `Thu-nghiem.txt`, lưu và đóng tệp. Để ứng dụng chạy, chờ kiểm tra hoặc nhấn **Kiểm tra ngay**. Thu nhỏ cửa sổ để tiếp tục đồng bộ.
+- Tối đa 64 tệp ở cấp gốc, mỗi tệp tối đa 5 MiB. Dùng tên không dấu có phần mở rộng. Chưa hỗ trợ thư mục con, đồng bộ thao tác xóa, ghép máy khác hoặc toàn bộ My Drive.
+- Google Drive lưu các phiên bản riêng của ứng dụng dạng .bin. Giữ bản gốc riêng. Không chỉnh sửa cấu trúc dữ liệu này trên web. Xem [cách thiết lập và giới hạn](docs/workspace.md).
 
 ## [Tải HND CloudDrive Preview cho Windows x64 (.exe)](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.65/HNDCloudDrive-Preview-0.1.0-dev.65-win-x64-Setup.exe)
 
