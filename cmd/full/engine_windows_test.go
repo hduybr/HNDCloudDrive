@@ -103,4 +103,17 @@ func TestFullOfflineEngine(t *testing.T) {
 		t.Fatal("remote deletion was accepted")
 	}
 	check(local, "more.txt", "new")
+
+	// The production engine rejects a change to every existing file.
+	// Keep that protection even in the one-file case, and explain it.
+	remote, base = t.TempDir(), t.TempDir()
+	local = filepath.Join(base, "My Drive")
+	put(remote, "only.txt", "first", 0)
+	sync()
+	put(local, "only.txt", "other", 10)
+	if e := runOffline(engine, env, remote, base); e != errAllChanged {
+		t.Fatalf("all-changed guard: %v", e)
+	}
+	check(local, "only.txt", "other")
+	check(remote, "only.txt", "first")
 }

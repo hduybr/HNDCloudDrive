@@ -30,6 +30,6 @@ The app uses the system browser, PKCE and a local callback. Google receives OAut
 
 The configuration and token are kept separately from the developer client under `%LOCALAPPDATA%\HNDCloudDrive-Preview` using current-user Windows DPAPI. The viewer reopens a saved session without launching the browser. Forget removes its local copies. Uninstall also targets those two files. The original OAuth JSON stays where you saved it. To revoke the Google grant use [Google Account connections](https://myaccount.google.com/connections).
 
-The optional X: demo uses generated files only. It never mirrors your account. Its history is retained on uninstall. Delete protection on the development client still fails four native checks on the Windows 10 test host.
+The optional X: demo uses generated files only. It never mirrors your account. Its history is retained on uninstall. The four native delete checks passed on the Windows 10 test host in dev.75. Personal Cloud Files setup remains gated.
 
 [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) · [Validation](validation.md)

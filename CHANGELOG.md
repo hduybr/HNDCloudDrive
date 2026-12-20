@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.75 - 2026-12-20
+
+- Protect refused file deletions on older Cloud Files builds. Restore the original file by handle only after checking for competing delete access. Keep the personal provider platform gate.
+- Check for active writers before manual offline runs, reject ambiguous directory listings and reserve download space without crediting unrelated local files.
+- Move offline identity checks off the panel worker and distinguish deletion and all-files-changed safeguards. Preserve recovery history, conflict copies and the per-account opt-in.
+
 ## 0.1.0-dev.74 - 2026-12-20
 
 - Add optional five-minute background reconciliation after a successful manual offline copy. Remember the setting per account, wait for pending uploads, defer recent saves and open writers, and keep the first copy manual.

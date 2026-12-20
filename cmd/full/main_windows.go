@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.74"
+const Version = "0.1.0-dev.75"
 
 var BuildStamp = "unstamped"
 
@@ -52,7 +52,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		c.jobs = map[string]chan error{}
 		c.results = map[string]string{}
 	}
-	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 605 || action.Command == 606) {
+	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 605 || action.Command == 606 || action.Command == 609 || action.Command >= 1000) {
 		action.Command = 0
 		result.Status = "Đang đồng bộ ngoại tuyến. Vui lòng chờ hoàn tất."
 	}

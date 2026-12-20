@@ -87,7 +87,9 @@ func (s autoSchedule) canStart(now time.Time, idle, mounted bool) bool {
 
 // Defer unattended runs while an editor is writing. Release each handle
 // immediately. Never retain a lock on the user's files during a transfer.
-func quietTree(dir string, now time.Time) error {
+func quietTree(dir string, now time.Time) error { return checkWriters(dir, now, true) }
+
+func checkWriters(dir string, now time.Time, automatic bool) error {
 	return filepath.WalkDir(dir, func(p string, d fs.DirEntry, e error) error {
 		if e != nil || !safeLocal(p) {
 			return errUnsafe
@@ -99,7 +101,7 @@ func quietTree(dir string, now time.Time) error {
 		if e != nil || !fi.Mode().IsRegular() {
 			return errUnsafe
 		}
-		if now.Sub(fi.ModTime()) < 30*time.Second && !fi.ModTime().After(now) {
+		if automatic && now.Sub(fi.ModTime()) < 30*time.Second && !fi.ModTime().After(now) {
 			return errEditing
 		}
 		ptr, e := windows.UTF16PtrFromString(p)

@@ -6,7 +6,7 @@ import "errors"
 
 // The delete veto was acknowledged but did not retain fixture files on
 // Cloud Files build 19041.1081. Require a Windows 11 generation platform.
-// A minimum build alone does not certify a release.
+// The compatibility guard covers files in isolated tests only. Keep the platform gate.
 func supportsPersonalDrive(p Platform) bool { return p.Build >= 22000 }
 
 func CheckSupportedPlatform() error {

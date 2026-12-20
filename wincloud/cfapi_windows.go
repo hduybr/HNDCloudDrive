@@ -87,7 +87,7 @@ type callbackInfo struct {
 	Size                   uint32
 	Connection             int64
 	Context                uintptr
-	VolumeGUID, VolumeDOS  uintptr
+	VolumeGUID, VolumeDOS  *uint16
 	VolumeSerial           uint32
 	SyncRootFileID         int64
 	SyncRootIdentity       uintptr
@@ -95,7 +95,7 @@ type callbackInfo struct {
 	FileID, FileSize       int64
 	Identity               unsafe.Pointer
 	IdentityLength         uint32
-	NormalizedPath         uintptr
+	NormalizedPath         *uint16
 	Transfer               int64
 	Priority               byte
 	Correlation            uintptr

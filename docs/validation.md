@@ -1,4 +1,17 @@
-# Validation record · 2026-12-18
+# Validation record · 2026-12-20
+
+## Full and native regression tests · 0.1.0-dev.75
+
+Windows 10 x64 laptop, NTFS. The four tests listed under [earlier delete results](#earlier-delete-results) failed before the change. A metadata handle could close while another handle from the same process still had delete access. The compatibility guard now reopens the same file without delete sharing before releasing temporary read-only protection. It does not grant a delete, unlock personal Cloud Files setup on older Windows, or change the WinFsp online drive's delete policy.
+
+- All four previously failing tests plus the guarded round trip and identity/attribute test passed 300 consecutive iterations each. The final suite includes an additional check with a live DELETE handle.
+- With HND_TEST_RCLONE set to the verified Windows x64 rclone 1.76.1 executable, 479 tests passed across 13 packages, zero failed. TestOwnerProcessProbe runs as a subprocess and skips standalone. Module verification, tidy diff, Go vet and the Go advisory check passed.
+- The offline test used a unique generated folder on Google Drive and a temporary NTFS tree. Its root and child IDs were checked before replication. Only the engine lost connectivity through a local rejecting proxy, while an independent Drive API read confirmed the original bytes. No laptop network settings changed.
+- The automatic reconciliation path deferred a fresh save. After reconnect, a same-length edit and a nested 6,660,000-byte binary with Vietnamese names matched the downloaded bytes. A remote update reached the local copy. Simultaneous edits produced both conflict versions on each side.
+- Removing the local sample stopped the run and retained the remote content. Restoring it allowed the next run. Moving a remote sample to Trash left the original bytes on disk. The generated test root was then verified in Trash.
+- This exercises the reconciliation code directly, without enabling automatic sync of an entire personal account. A separate pinned-engine test confirms that changing every existing file, including a one-file tree, triggers a safety stop. Windows 11 desktop testing, long-duration use and Google approval remain open.
+
+## Earlier results · 2026-12-18
 
 ## Metadata viewer · 0.1.0-dev.61
 
@@ -58,11 +71,11 @@ The installed interactive demo was tested with a generated 27-byte replacement, 
 
 Five new tests cover same-length edits followed by deletion, an immediate close, unrelated file exclusion, oversized edits and hard links. Repeat with `go test -count=5 -run '^TestDemo' ./wincloud`. Do not use real credentials or personal files.
 
-## Delete safety
+## Earlier delete results
 
 The external delete command removed generated placeholders even after the provider callback returned a refusal. In an isolated diagnostic, rename was blocked, delete still removed the file and the provider reported no acknowledgement error. Checking command exit status alone is insufficient. **Do not use the preview with personal data.**
 
-Reproduce in an isolated Windows profile with `go test -count=1 -timeout=180s -v ./wincloud`. The four failed tests on this host are retained.
+Reproduce in an isolated Windows profile with `go test -count=1 -timeout=180s -v ./wincloud`. These four historical failures are retained as regression tests.
 
 - `TestBoundGoogleRootAllowsExplorerRenameButStillDeniesUnjournaledDelete`
 - `TestPersonalDeleteAfterSameSizeLocalEditPreservesUserData`
@@ -71,7 +84,7 @@ Reproduce in an isolated Windows profile with `go test -count=1 -timeout=180s -v
 
 The command entry point refuses setup and sync on Cloud Files builds below 22000. On newer builds it also checks a new isolated sync root under the user cache. A separate Windows process attempts to delete a generated placeholder. Only a provider callback plus an unchanged file identity and matching bytes can pass. A second attempt follows a same-size edit if the first check passed. A timeout, missing callback or uncertain outcome prevents startup.
 
-On this Windows 10 host, `--local-check` detected the loss of the generated file and returned exit code 1. The setup test and mount restoration commands also refused to start. This does not repair the underlying Windows behavior or certify newer systems. The four failing tests exercise the native provider directly. See [Microsoft's report on 21H1](https://learn.microsoft.com/en-us/answers/questions/523647/cloud-filter-api-delete-callback-deletes-a-file-re).
+On this Windows 10 host, `--local-check` detected the loss of the generated file and returned exit code 1. The setup test and mount restoration commands also refused to start. This does not repair the underlying Windows behavior or certify newer systems. The four originally failing tests exercise the native provider directly. See [Microsoft's report on 21H1](https://learn.microsoft.com/en-us/answers/questions/523647/cloud-filter-api-delete-callback-deletes-a-file-re).
 
 ## Idle catalog work
 

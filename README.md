@@ -2,11 +2,11 @@
 
 [Tiếng Việt](README.vi.md) · [Design](docs/design.md) · [Test results](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-## [Download HND CloudDrive Full dev.74 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.74/HNDCloudDrive-Full-0.1.0-dev.74-win-x64-Setup.exe)
+## [Download HND CloudDrive Full dev.75 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.75/HNDCloudDrive-Full-0.1.0-dev.75-win-x64-Setup.exe)
 
-**Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.74) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.74/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
+**Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.75) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.75/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
 
-- Wait for Workspace uploads to finish and close it to free Z:. Install Full and approve WinFsp if required. Choose **Đăng nhập Google** to launch the Google account chooser. The official dev.74 installer includes a dedicated Desktop client. No JSON file is needed. Google review is pending. If Google warns or blocks access, stop and wait for approval. The `drive` scope allows reading, creating, changing and deleting Drive files. Only proceed with a trusted project and installer.
+- Wait for Workspace uploads to finish and close it to free Z:. Install Full and approve WinFsp if required. Choose **Đăng nhập Google** to launch the Google account chooser. The official dev.75 installer includes a dedicated Desktop client. No JSON file is needed. Google review is pending. If Google warns or blocks access, stop and wait for approval. The `drive` scope allows reading, creating, changing and deleting Drive files. Only proceed with a trusted project and installer.
 - New accounts prefer Z: and skip occupied drive letters. **+ Thêm tài khoản** adds Y: or another available letter. Recursive on-demand access replaces the Workspace 64-file and 5 MiB limits. Google documents open as links. Provider quotas and local cache space still apply.
 - **Edits and deletions affect your actual Drive.** Test with copies and keep independent backups. Closing the window minimizes it. Close files, wait for uploads, then select **Thoát ứng dụng** before updating. Workspace and Viewer are separate products.
 - **Mục dùng chung…** mounts Shared with me or a Shared drive read-only for this session. **Đồng bộ ngoại tuyến…** makes a separate local copy of regular My Drive files. After the first successful copy, choose **Tự đồng bộ…** and Yes to sync this account every five minutes while mounted, or run it manually. Automatic sync is off by default. See [conflicts and deletion safeguards](docs/full.md) and [privacy](https://hduybr.github.io/HNDCloudDrive/privacy.html).
@@ -86,7 +86,7 @@ Dev.65 adds a developer workspace self-test (`--workspace-self-test`) using gene
 
 ### Known limitations and safety
 
-Four native deletion protection checks remain unresolved on the Windows 10 test host. Windows 11 desktop acceptance and production two-way sync remain unverified. Never place personal documents in the X: sample drive or use this preview as your only backup.
+All four native deletion checks now pass on the Windows 10 test host. The personal Cloud Files provider still requires Windows 11. Full uses WinFsp. [Controlled two-way tests](docs/validation.md) cover generated files only. Windows 11 desktop acceptance remains open. Never place personal documents in the X: sample drive or use this preview as your only backup.
 
 ### Updates and feedback
 

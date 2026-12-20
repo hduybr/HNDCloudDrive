@@ -24,6 +24,8 @@ import (
 )
 
 type treeProvider struct {
+	legacyFence         legacyDeleteFence
+	legacyDelete        bool
 	byID                map[string]drive.File
 	blocked             map[string]bool // edited placeholder: never serve its obsolete baseline
 	cache               *drive.Cache
@@ -308,7 +310,7 @@ func (f *TreeRoot) Disconnect() error {
 	}
 	treeProviders.Delete(f.contextID)
 	f.connected = false
-	return nil
+	return f.provider.legacyFence.drain()
 }
 func (f *TreeRoot) Close() error {
 	if e := f.Disconnect(); e != nil {

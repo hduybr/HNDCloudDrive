@@ -83,23 +83,34 @@ func invalidComponent(name string) bool {
 }
 
 func planSize(r io.Reader, free uint64) error {
+	return planCopy(r, free, "")
+}
+
+// lsjson may list children before a directory. Reject a case alias or a
+// file in place of a directory regardless of listing order on Drive.
+func planCopy(r io.Reader, free uint64, local string) error {
 	d := json.NewDecoder(r)
 	if tok, e := d.Token(); e != nil || tok != json.Delim('[') {
 		return errMount
 	}
-	seen := map[string]bool{}
+	type entry struct {
+		path          string
+		dir, explicit bool
+	}
+	seen := map[string]entry{}
+	missingSize := false
 	for d.More() {
 		var f struct {
-			Path  string
-			Size  int64
-			IsDir bool
+			Path    string
+			Size    *int64
+			IsDir   bool
+			ModTime time.Time
 		}
 		if d.Decode(&f) != nil {
 			return errMount
 		}
 		path := filepath.FromSlash(f.Path)
-		key := strings.ToUpper(path)
-		if !filepath.IsLocal(path) || filepath.Clean(path) != path || seen[key] {
+		if !filepath.IsLocal(path) || filepath.Clean(path) != path {
 			return errUnsafe
 		}
 		for _, part := range strings.Split(f.Path, "/") {
@@ -107,19 +118,79 @@ func planSize(r io.Reader, free uint64) error {
 				return errUnsafe
 			}
 		}
-		seen[key] = true
+		for p := path; p != "."; p = filepath.Dir(p) {
+			key := strings.ToUpper(p)
+			explicit := p == path
+			dir := !explicit || f.IsDir
+			prev, ok := seen[key]
+			if ok && (prev.path != p || prev.dir != dir || (explicit && prev.explicit)) {
+				return errUnsafe
+			}
+			if ok && !explicit {
+				break
+			}
+			seen[key] = entry{p, dir, explicit}
+		}
 		if f.IsDir {
 			continue
 		}
-		if f.Size < 0 || uint64(f.Size) > free {
+		if f.Size == nil {
+			missingSize = true
+			continue
+		}
+		if *f.Size < 0 {
 			return errDisk
 		}
-		free -= uint64(f.Size)
+		// Never treat unrelated local data as available disk space. Retain
+		// room for the previous version when a download will replace a file.
+		if local != "" && !f.ModTime.IsZero() {
+			name := filepath.Join(local, path)
+			fi, e := os.Lstat(name)
+			if e == nil {
+				if !fi.Mode().IsRegular() || !safeLocal(name) {
+					return errUnsafe
+				}
+				if fi.Size() == *f.Size && fi.ModTime().Equal(f.ModTime) {
+					continue
+				}
+			} else if !os.IsNotExist(e) {
+				return errUnsafe
+			}
+		}
+		if uint64(*f.Size) > free {
+			return errDisk
+		}
+		free -= uint64(*f.Size)
 	}
-	if tok, e := d.Token(); e != nil || tok != json.Delim(']') {
+	if tok, e := d.Token(); e != nil || tok != json.Delim(']') || missingSize {
+		return errMount
+	}
+	if _, e := d.Token(); e != io.EOF {
 		return errMount
 	}
 	return nil
+}
+
+var (
+	errAllChanged     = errors.New("all prior files changed")
+	errDeleted        = errors.New("deletion blocked")
+	errOfflineAccount = errors.New("offline identity check failed")
+)
+
+// Output captures a bounded prefix/suffix of stderr on failure. Never
+// persist raw engine output or expose filenames and account details.
+func syncFailure(err error) error {
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		msg := string(exit.Stderr)
+		switch {
+		case strings.Contains(msg, "Safety abort: all files were changed"):
+			return errAllChanged
+		case strings.Contains(msg, "Safety abort: too many deletes"):
+			return errDeleted
+		}
+	}
+	return errMount
 }
 
 func bisyncArgs(remote, dir, state, backup string, initial bool) []string {
@@ -173,31 +244,16 @@ func reconcile(engine string, env []string, remote, base string, automatic bool)
 		return errDisk
 	}
 	budget := free - (1 << 30)
+	local := ""
 	if !first {
-		// Files already present need no extra space unless modified. Allow room for their cumulative size.
-		e = filepath.WalkDir(dir, func(p string, d fs.DirEntry, e error) error {
-			if e != nil {
-				return e
-			}
-			if d.Type().IsRegular() {
-				f, e := d.Info()
-				if e != nil {
-					return e
-				}
-				budget += uint64(f.Size())
-			}
-			return nil
-		})
-		if e != nil {
-			return errUnsafe
-		}
+		local = dir
 	}
-	scan := command("lsjson", remote, "-R", "--no-mimetype", "--no-modtime")
+	scan := command("lsjson", remote, "-R", "--no-mimetype")
 	pipe, e := scan.StdoutPipe()
 	if e != nil || scan.Start() != nil {
 		return errMount
 	}
-	e = planSize(pipe, budget)
+	e = planCopy(pipe, budget, local)
 	if e != nil {
 		cancel()
 		_ = scan.Wait()
@@ -230,11 +286,11 @@ func reconcile(engine string, env []string, remote, base string, automatic bool)
 			return errUnsafe
 		}
 	}
-	if automatic {
+	if !first {
 		if !readyPair(base) {
 			return errUnsafe
 		}
-		if e := quietTree(dir, time.Now()); e != nil {
+		if e := checkWriters(dir, time.Now(), automatic); e != nil {
 			return e
 		}
 	}
@@ -242,10 +298,11 @@ func reconcile(engine string, env []string, remote, base string, automatic bool)
 	if e != nil {
 		return e
 	}
-	if command(bisyncArgs(remote, dir, state, backup, first)...).Run() != nil {
-		return errMount
+	defer os.Remove(backup) // Only succeeds for an empty history directory.
+	if _, err := command(bisyncArgs(remote, dir, state, backup, first)...).Output(); err != nil {
+		return syncFailure(err)
 	}
-	_ = os.Remove(backup)
+
 	if first {
 		return os.WriteFile(ready, []byte("1"), 0600)
 	}
@@ -276,7 +333,16 @@ func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, 
 				c.results[l] = "Đã đồng bộ ngoại tuyến. Xem các tệp .conflict nếu hai bên cùng sửa."
 			case errEditing:
 				s.due = time.Now().Add(time.Minute)
-				c.results[l] = "Tệp đang mở hoặc vừa sửa. Sẽ kiểm tra lại sau một phút."
+				c.results[l] = "Hãy đóng tệp đang sửa và đồng bộ lại."
+				if s.enabled {
+					c.results[l] = "Tệp đang mở hoặc vừa sửa. Sẽ kiểm tra lại sau một phút."
+				}
+			case errOfflineAccount:
+				c.results[l] = "Chưa xác minh được tài khoản. Kiểm tra mạng và phiên đăng nhập."
+			case errAllChanged:
+				c.results[l] = "Đã dừng vì tất cả tệp cũ đều thay đổi. Sao lưu và đối chiếu hai bên trước khi tiếp tục."
+			case errDeleted:
+				c.results[l] = "Đã chặn xóa hoặc đổi tên ngoại tuyến. Khôi phục đường dẫn bị thiếu trước khi thử lại."
 			case errDisk:
 				c.results[l] = "Thiếu chỗ trống cho bản ngoại tuyến."
 			case errUnsafe:
@@ -337,19 +403,26 @@ func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, 
 	if e != nil || stats.busy() || !occupied(l) {
 		return "Chờ ổ trực tuyến tải lên xong."
 	}
-	if a.Refresh(ctx) != nil {
-		return "Kiểm tra lại kết nối tài khoản."
-	}
-	engine, e := enginePath()
-	if e != nil {
-		return "Kiểm tra bộ cài."
-	}
-	env, e := childEnv(a)
-	if e != nil {
-		return "Kiểm tra tài khoản."
-	}
 	ch := make(chan error, 1)
 	c.jobs[l] = ch
-	go func() { ch <- reconcile(engine, env, "hnd:", base, automatic) }()
+	// Use this job's own account snapshot. A network timeout must not
+	// prevent the user opening the other account's local copy.
+	go func(account auth.FullAccount) {
+		if account.Refresh(ctx) != nil {
+			ch <- errOfflineAccount
+			return
+		}
+		engine, e := enginePath()
+		if e != nil {
+			ch <- errMount
+			return
+		}
+		env, e := childEnv(&account)
+		if e != nil {
+			ch <- errOfflineAccount
+			return
+		}
+		ch <- reconcile(engine, env, "hnd:", base, automatic)
+	}(*a)
 	return "Đang đồng bộ ngoại tuyến… Hãy chờ trước khi sửa tệp hoặc thoát."
 }

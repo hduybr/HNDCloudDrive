@@ -69,6 +69,11 @@ func dispatchViewingFileClose(info *callbackInfo, _ *fetchParams) uintptr {
 	}
 	provider := entry.(*treeProvider)
 	provider.fileCloses.Add(1)
+	if provider.legacyDelete {
+		if e := provider.legacyFence.closed(info); e != nil {
+			provider.fail(e)
+		}
+	}
 	provider.mu.Lock()
 	onClose := provider.onFileClose
 	provider.mu.Unlock()
@@ -79,7 +84,7 @@ func dispatchViewingFileClose(info *callbackInfo, _ *fetchParams) uintptr {
 	return 0
 }
 
-// Keep callback work constant time: never read local content, run an HTTP
+// Keep callbacks local. Never read file content, run an HTTP
 // request or take a mutex used by the caller that triggered this callback.
 // Only exact, already-registered personal viewing roots may activate this
 // guard. Generated writable test roots intentionally never enable it.
@@ -122,6 +127,11 @@ func denyViewingMutation(info *callbackInfo, parameters *fetchParams, operation 
 		provider.mu.Unlock()
 		if stage != nil && stage(info) == nil {
 			status = 0 // C: journal fsynced before Explorer delete proceeds
+		}
+	}
+	if operation == opAckDelete && status != 0 && provider.legacyDelete {
+		if e := provider.holdDelete(info); e != nil {
+			provider.fail(e)
 		}
 	}
 	params := mutationAck{ParamSize: uint32(unsafe.Sizeof(mutationAck{})), Status: status}

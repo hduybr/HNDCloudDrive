@@ -335,6 +335,13 @@ func reconnectPersistentNative(p *persistentNative) error {
 		return e
 	}
 	fs.contextID = uintptr(treeSequence.Add(1))
+	if fs.provider.denyChanges.Load() {
+		version, err := PlatformInfo()
+		if err != nil {
+			return err
+		}
+		fs.provider.legacyDelete = version.Build < 22000
+	}
 	treeProviders.Store(fs.contextID, fs.provider)
 	fs.callbacks = guardedTreeCallbacks(fs.provider.denyChanges.Load())
 	r, _, _ := connect.Call(uintptr(unsafe.Pointer(root)), uintptr(unsafe.Pointer(&fs.callbacks[0])), fs.contextID, func() uintptr {
