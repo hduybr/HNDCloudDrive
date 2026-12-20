@@ -36,6 +36,7 @@ type FullDrive struct {
 	Quota                                 FullQuota
 }
 type FullView struct {
+	Refresh <-chan struct{}
 	Partial bool
 
 	DuplicateOne  string
@@ -258,7 +259,7 @@ func (f *fullWindow) tick() {
 			f.start(act.Command)
 		}
 	default:
-		if !f.busy && time.Now().After(f.next) {
+		if !f.busy && f.view.refreshDue(f.next, time.Now()) {
 			f.start(0)
 		}
 	}
@@ -459,5 +460,14 @@ func (f *fullWindow) scheduleRefresh(v FullView, now time.Time) {
 	}
 	if waiting && now.Before(f.fastUntil) {
 		f.next = now.Add(200 * time.Millisecond)
+	}
+}
+
+func (v FullView) refreshDue(next, now time.Time) bool {
+	select {
+	case <-v.Refresh:
+		return true
+	default:
+		return now.After(next)
 	}
 }

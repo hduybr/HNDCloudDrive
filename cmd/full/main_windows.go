@@ -14,12 +14,13 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.90"
+const Version = "0.1.0-dev.91"
 
 var BuildStamp = "unstamped"
 
 type controller struct {
 	pendingMS *pendingMSLogin
+	msFlight  *msFlight
 
 	quotas      map[string]*quotaPoll
 	auto        map[string]*autoSchedule
@@ -74,6 +75,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			c.notes[key] = "Đã ngắt"
 		}
 		if len(c.mounts) == 0 {
+			c.cancelMS()
 			return wincloud.FullView{Exit: true}
 		}
 	}
@@ -85,12 +87,17 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	// A pending login must not replace normal offline scheduling on every tick.
 	autoTick := action.Command == 0
 	var verifiedOne *auth.FullAccount
-	if autoTick && c.pendingMS != nil && len(c.jobs) == 0 {
+	if autoTick && (c.pendingMS != nil || c.msFlight != nil) && len(c.jobs) == 0 {
 		if c.pendingMS.waiting(time.Now()) {
-			result.Status = c.pendingMS.waitStatus()
+			result.Status = c.msStatus()
 		} else {
 			action.Command = 616
+			action.Letter = "" // The retry does not target the selected drive.
 		}
+	}
+	if c.msFlight != nil && c.msFlight.browser && (action.Command == 603 || action.Command == 618) {
+		action.Command = -1
+		result.Status = c.msStatus()
 	}
 	if action.Command == 603 || action.Command == 618 || action.Command == 616 {
 		var a *auth.FullAccount
@@ -98,11 +105,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		if action.Command == 618 {
 			a, e = c.authorizeDropbox(ctx)
 		} else if action.Command == 616 {
-			if c.pendingMS != nil {
-				a, e = c.resumeMS(ctx)
-			} else {
-				a, e = c.authorizeOneDrive(ctx)
-			}
+			a, e = c.stepMS(ctx)
 		} else {
 			a, e = auth.AuthorizeFull(ctx, action.Path, browser)
 		}
@@ -119,7 +122,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			if action.Command == 618 {
 				result.Status = "Không thể kết nối Dropbox. Kiểm tra mạng và quyền truy cập."
 			} else if e == errMSWaiting {
-				result.Status = c.pendingMS.waitStatus()
+				result.Status = c.msStatus()
 			} else if e == errMSLimited {
 				result.Status = "Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau."
 			} else if action.Command == 616 {
@@ -243,6 +246,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		result.Drives = append(result.Drives, card)
 	}
 	c.showShares(action, &result)
+	if c.msFlight != nil && len(c.jobs) == 0 {
+		result.Refresh = c.msFlight.done
+	}
 
 	return result
 }
