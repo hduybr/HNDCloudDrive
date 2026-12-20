@@ -12,6 +12,7 @@ import (
 	"hnd/clouddrive/wincloud"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -130,4 +131,45 @@ func dbQuota(ctx context.Context, a *auth.FullAccount) wincloud.FullQuota {
 		return wincloud.FullQuota{}
 	}
 	return wincloud.FullQuota{Known: true, Used: q.Used, Limit: q.Allocation.Allocated}
+}
+
+// A copy operation must never create a shared link or widen access.
+func dropboxLink(ctx context.Context, a *auth.FullAccount, path string, copyOnly bool) (string, error) {
+	if !a.IsDropbox() || len(path) < 4 || path[:3] != a.Letter+":\\" {
+		return "", errMount
+	}
+	remote := "/" + strings.ReplaceAll(path[3:], "\\", "/")
+	for _, part := range strings.Split(remote[1:], "/") {
+		if invalidComponent(part) {
+			return "", errMount
+		}
+	}
+	var item struct {
+		ID      string
+		Display string `json:"path_display"`
+		Tag     string `json:".tag"`
+	}
+	if dbRPC(ctx, a.Token, "files/get_metadata", map[string]string{"path": remote}, &item) != nil || item.ID == "" || item.Display != remote || (item.Tag != "file" && item.Tag != "folder") {
+		return "", errMount
+	}
+	if !copyOnly {
+		prefix := "/home"
+		if item.Tag == "file" {
+			prefix = "/preview"
+		}
+		return (&url.URL{Scheme: "https", Host: "www.dropbox.com", Path: prefix + remote}).String(), nil
+	}
+	var list struct {
+		Links []struct{ ID, URL string }
+		More  bool `json:"has_more"`
+	}
+	if dbRPC(ctx, a.Token, "sharing/list_shared_links", map[string]any{"path": remote, "direct_only": true}, &list) != nil || list.More || len(list.Links) != 1 || list.Links[0].ID != item.ID {
+		return "", errMount
+	}
+	link := list.Links[0].URL
+	u, e := url.Parse(link)
+	if e != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Host, "www.dropbox.com") || (!strings.HasPrefix(u.Path, "/s/") && !strings.HasPrefix(u.Path, "/scl/") && !strings.HasPrefix(u.Path, "/sh/")) || strings.ContainsAny(link, "\r\n\\") {
+		return "", errMount
+	}
+	return link, nil
 }

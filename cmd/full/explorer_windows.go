@@ -164,7 +164,7 @@ func explorerCommand(command, raw string) error {
 		}
 		var link string
 		if a.IsDropbox() {
-			return errMount
+			link, e = dropboxLink(ctx, a, path, command == "--explorer-copy")
 		} else if a.IsOneDrive() {
 			link, e = oneLink(ctx, a, path)
 		} else {
