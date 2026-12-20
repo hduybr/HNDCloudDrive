@@ -2,20 +2,20 @@
 
 **Google Drive · Microsoft OneDrive · Dropbox** — Chọn **Thêm tài khoản**, chọn dịch vụ và kiểm tra quyền trong trình duyệt. OneDrive và Dropbox dùng rclone. Thay đổi hoặc xóa tệp sẽ tác động lên dữ liệu đám mây. Chỉ đồng bộ ngoại tuyến toàn ổ khi bạn chủ động chọn và có đủ dung lượng. Với Dropbox, chỉ sao chép liên kết chia sẻ đã có. Nếu chưa có, mở Dropbox trên web để tạo liên kết và kiểm tra quyền.
 
-## [Tải HND CloudDrive Full dev.90 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.90/HNDCloudDrive-Full-0.1.0-dev.90-win-x64-Setup.exe)
+## [Tải HND CloudDrive Full dev.91 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.91/HNDCloudDrive-Full-0.1.0-dev.91-win-x64-Setup.exe)
 
-**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.90) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.90/SHA256SUMS.txt)
+**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.91) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.91/SHA256SUMS.txt)
 
 - Nhấp chuột phải vào ổ HND để thêm tài khoản. Với một tệp hoặc thư mục đã tải lên My Drive, chọn **Sao chép liên kết đám mây** hoặc **Mở trên web để chia sẻ**. Trên Windows 11, hãy xem **Hiển thị thêm tùy chọn**. Sao chép không cấp quyền. Kiểm tra tài khoản, người nhận và quyền trên Google trước khi chia sẻ. Cần có mạng và đường dẫn xác định được duy nhất. Chưa hỗ trợ ổ chỉ đọc và lối tắt.
 - Trong This PC, mỗi ổ hiển thị email Google. Tên dài có thể bị rút gọn. RO đánh dấu ổ chỉ đọc. Hãy che email trước khi chia sẻ ảnh màn hình.
 - Bấm lá cờ cạnh HND CloudDrive để chọn Việt Nam, English hoặc 简体中文. Ứng dụng nhớ lựa chọn theo tài khoản Windows. Hộp thoại hệ thống và bộ cài dùng ngôn ngữ riêng.
-- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Thêm tài khoản → Google Drive** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.90 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
+- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Thêm tài khoản → Google Drive** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.91 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
 - My Drive ưu tiên ổ Z: và chọn chữ cái trống tiếp theo nếu Z: đang bận khi thêm tài khoản. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
 - **Xóa hoặc sửa tệp trong ổ sẽ thay đổi dữ liệu thật trên Drive.** Thử trên bản sao và giữ bản sao lưu riêng. Nút × thu nhỏ ứng dụng. Đóng các tệp đang sửa, chờ tải lên xong rồi chọn **Thoát ứng dụng** trước khi cập nhật. Workspace và Viewer là các bản riêng.
 
 ## Cài đặt và sử dụng
 
-1. Windows 10 x64 từ build 19041 hoặc Windows 11 x64. Dùng PowerShell `Get-FileHash -Algorithm SHA256 .\HNDCloudDrive-Full-0.1.0-dev.90-win-x64-Setup.exe` rồi đối chiếu SHA256SUMS.txt. Giữ nguyên bảo vệ Windows. Bộ cài cần Internet và quyền quản trị nếu phải cài WinFsp. Có thể cài [WinFsp](https://winfsp.dev/) trước.
+1. Windows 10 x64 từ build 19041 hoặc Windows 11 x64. Dùng PowerShell `Get-FileHash -Algorithm SHA256 .\HNDCloudDrive-Full-0.1.0-dev.91-win-x64-Setup.exe` rồi đối chiếu SHA256SUMS.txt. Giữ nguyên bảo vệ Windows. Bộ cài cần Internet và quyền quản trị nếu phải cài WinFsp. Có thể cài [WinFsp](https://winfsp.dev/) trước.
 2. Với bộ cài chính thức, xem **Quyền riêng tư** rồi bấm **Đăng nhập Google**. Chỉ với bản tự biên dịch chưa tích hợp OAuth, bạn cần bật Google Drive API trong dự án của bạn. Cấu hình Google Auth Platform, thêm phạm vi `https://www.googleapis.com/auth/drive`, tạo OAuth Desktop app và tải JSON. Khi dự án đang Testing, thêm từng tài khoản trong Audience → Test users. Lỗi 403 cũng có thể do chính sách quản trị. Không gửi JSON hoặc mã xác thực trong Issues.
 3. Chọn đúng tài khoản trong trình duyệt. Không chọn một tài khoản khác để thay thế phiên hết hạn. Để cấp lại quyền, dùng nút thêm và chọn lại đúng tài khoản cũ. Mỗi người dùng Windows có phiên và thư mục đệm riêng cho từng tài khoản Google.
 4. Nhấp đúp biểu tượng để mở ổ. Nhấn chuột phải hoặc chọn **⋯** để mở menu theo ổ. Ổ đã có người dùng sẽ không bị ghi đè. Khi mất mạng, một số dữ liệu đã lưu đệm có thể còn đọc được. Mở lại ứng dụng cần mạng để xác minh tài khoản. Có thể chọn tự chạy khi vào Windows trong bộ cài.
@@ -62,7 +62,7 @@ For a signed build, install the trusted code signing certificate under CurrentUs
 
 ## Microsoft OneDrive
 
-Microsoft Graph can limit requests (HTTP 429) even after a successful browser sign-in. Leave the app open until the retry time shown in the status line. If the session expires, try signing in later. Other accounts with automatic offline sync enabled keep their scheduled checks while you wait.
+Microsoft Graph can limit requests (HTTP 429) even after a successful browser sign-in. Leave the app open until the retry time shown in the status line. Sign-in and retries run in the background. You can continue to use connected drives. Exiting the app cancels a pending sign-in. If the session expires, try signing in later. Other accounts with automatic offline sync enabled keep their scheduled checks while you wait.
 
 Choose **Thêm tài khoản → Microsoft OneDrive**. Microsoft displays the shared rclone client. Verify the app and account before granting access. The requested delegated scopes are User.Read, Files.ReadWrite and offline_access. This allows reading your profile, changing and deleting your files, and renewing authorization in the background. Organization policies may block consent. No app password or client secret is requested. Microsoft privacy information is at https://privacy.microsoft.com/privacystatement.
 
