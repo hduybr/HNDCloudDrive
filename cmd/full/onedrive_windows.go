@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -105,6 +106,11 @@ func graphRead(ctx context.Context, t *oauth2.Token, path string, out any) error
 	}
 }
 func graphOnce(ctx context.Context, t *oauth2.Token, path string, out any, attempt int, delay *time.Duration) error {
+	key, _ := ctx.Value(msDriveContext{}).(string)
+	if left := msRemaining(key); left > 0 {
+		*delay = left
+		return errMSLimited
+	}
 	req, e := http.NewRequestWithContext(ctx, http.MethodGet, "https://graph.microsoft.com/v1.0/me"+path, nil)
 	if e != nil {
 		return errMount
@@ -116,8 +122,9 @@ func graphOnce(ctx context.Context, t *oauth2.Token, path string, out any, attem
 		return errMount
 	}
 	defer res.Body.Close()
-	if res.StatusCode == http.StatusTooManyRequests {
+	if res.StatusCode == http.StatusTooManyRequests || res.StatusCode == http.StatusServiceUnavailable {
 		*delay = msDelay(res.Header.Get("Retry-After"), attempt)
+		pauseMS(key, *delay)
 		return errMSLimited
 	}
 	if res.StatusCode == 401 {
@@ -216,7 +223,7 @@ func (c *controller) resumeMS(ctx context.Context) (*auth.FullAccount, error) {
 	}
 	var d oneDriveInfo
 	if e == nil {
-		e = graphOnce(ctx, p.token, "/drive?$select=id,driveType,quota", &d, p.attempts, &delay)
+		e = graphOnce(ctx, p.token, "/drive?$select=id,driveType", &d, p.attempts, &delay)
 	}
 	if e == errMSLimited {
 		p.due = time.Now().Add(max(delay, 5*time.Second))
@@ -300,7 +307,10 @@ func renewMS(ctx context.Context, a *auth.FullAccount) (*oauth2.Token, error) {
 	return msToken(raw)
 }
 func checkOne(ctx context.Context, a *auth.FullAccount) (oneDriveInfo, error) {
-	ctx, cancel := context.WithTimeout(ctx, 35*time.Second)
+	if msRemaining(a.Key()) > 0 {
+		return oneDriveInfo{}, errMSLimited
+	}
+	ctx, cancel := context.WithTimeout(driveContext(ctx, a.Key()), 35*time.Second)
 	defer cancel()
 	var d oneDriveInfo
 	e := auth.ErrReauthorize
@@ -357,7 +367,7 @@ func oneLink(ctx context.Context, a *auth.FullAccount, path string) (string, err
 		ParentReference     struct{ DriveID string }
 		Deleted, RemoteItem any
 	}
-	if graphRead(ctx, a.Token, "/drive/root:/"+strings.Join(parts, "/")+"?$select=webUrl,parentReference,deleted,remoteItem", &item) != nil || item.Deleted != nil || item.RemoteItem != nil || item.ParentReference.DriveID != a.MSDrive || !validOneLink(item.WebURL) {
+	if graphRead(driveContext(ctx, a.Key()), a.Token, "/drive/root:/"+strings.Join(parts, "/")+"?$select=webUrl,parentReference,deleted,remoteItem", &item) != nil || item.Deleted != nil || item.RemoteItem != nil || item.ParentReference.DriveID != a.MSDrive || !validOneLink(item.WebURL) {
 		return "", errMount
 	}
 	return item.WebURL, nil
@@ -369,4 +379,27 @@ func validOneLink(link string) bool {
 	}
 	host := strings.ToLower(u.Hostname())
 	return host == "onedrive.live.com" || strings.HasSuffix(host, ".sharepoint.com") || host == "1drv.ms"
+}
+
+// Only the fresh grant from this action can avoid a second GET /me/drive.
+// Never reuse it for reconnects, a different letter or a changed credential.
+func sameEnrollment(a, b *auth.FullAccount) bool {
+	return a.IsOneDrive() && b.IsOneDrive() && a.MSDrive == b.MSDrive && a.MSKind == b.MSKind && a.Letter == b.Letter && a.ID == b.ID && a.Email == b.Email && a.Token.Valid() && b.Token.Valid() && a.Token.AccessToken == b.Token.AccessToken && a.Token.RefreshToken == b.Token.RefreshToken
+}
+
+func (c *controller) deferFirstQuota(a *auth.FullAccount) {
+	if c.quotas == nil {
+		c.quotas = make(map[string]*quotaPoll)
+	}
+	c.quotas[a.Key()] = &quotaPoll{due: time.Now().Add(time.Minute)}
+}
+
+func (p *pendingMSLogin) waiting(now time.Time) bool {
+	return p != nil && now.Before(p.due) && now.Before(p.until) && p.token.Valid()
+}
+func (p *pendingMSLogin) waitStatus() string {
+	if p == nil {
+		return "OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại."
+	}
+	return fmt.Sprintf("OneDrive sẽ tự thử lại lúc %s.", p.due.Format("15:04:05"))
 }

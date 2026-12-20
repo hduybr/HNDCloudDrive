@@ -281,10 +281,19 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 		e = refreshAccount(ctx, a)
 	}
 	if e != nil {
+		if errors.Is(e, errMSLimited) {
+			return nil, "OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại."
+		}
 		if errors.Is(e, auth.ErrReauthorize) {
 			return nil, "Cần đăng nhập lại đúng tài khoản."
 		}
 		return nil, "Chưa xác minh được tài khoản. Kiểm tra kết nối mạng."
+	}
+	return mountChecked(a, info)
+}
+func mountChecked(a *auth.FullAccount, info oneDriveInfo) (*mount, string) {
+	if occupied(a.Letter) {
+		return nil, "Ổ đang bận."
 	}
 	m, e := startMount(a, nil)
 	if e != nil {

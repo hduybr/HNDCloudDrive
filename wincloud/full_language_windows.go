@@ -64,6 +64,7 @@ var translations = map[string][2]string{
 	"Hãy đăng nhập Dropbox và kiểm tra quyền của rclone.":                       {"Sign in to Dropbox and review rclone permissions.", "请登录 Dropbox 并检查 rclone 权限。"},
 	"Chọn Google Drive, OneDrive hoặc Dropbox để đăng nhập.":                    {"Select Google Drive, OneDrive or Dropbox to sign in.", "请选择 Google Drive、OneDrive 或 Dropbox 登录。"},
 	"Hãy đăng nhập Microsoft và cấp quyền cho rclone.":                          {"Sign in to Microsoft and review rclone permissions.", "请登录 Microsoft 并查看 rclone 权限。"},
+	"OneDrive sẽ tự thử lại lúc %s.":                                            {"OneDrive will retry at %s.", "OneDrive 将于 %s 自动重试。"},
 	"OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại.":                      {"Waiting for Microsoft. OneDrive will retry automatically.", "正在等待微软响应。OneDrive 将自动重试。"},
 	"Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau.":               {"Microsoft is limiting requests. Try adding OneDrive later.", "微软正在限制请求。请稍后再尝试添加 OneDrive。"},
 	"Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft.": {"Check your connection and Microsoft account permissions.", "请检查网络和 Microsoft 账号权限。"},
@@ -191,7 +192,7 @@ func (f *fullWindow) localStatus(s string) string {
 	if f.tr(s) != s {
 		return f.tr(s)
 	}
-	for _, pattern := range []string{"Đang tải lên %d tệp", "Đang gắn ổ %s: …", "Đang gắn %s: chỉ đọc cho tài khoản %s:"} {
+	for _, pattern := range []string{"OneDrive sẽ tự thử lại lúc %s.", "Đang tải lên %d tệp", "Đang gắn ổ %s: …", "Đang gắn %s: chỉ đọc cho tài khoản %s:"} {
 		marker := "%s"
 		if strings.Contains(pattern, "%d") {
 			marker = "%d"

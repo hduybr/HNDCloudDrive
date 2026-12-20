@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.89"
+const Version = "0.1.0-dev.90"
 
 var BuildStamp = "unstamped"
 
@@ -82,8 +82,15 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			result.Status = "Không mở được chính sách quyền riêng tư."
 		}
 	}
-	if action.Command == 0 && c.pendingMS != nil && len(c.jobs) == 0 {
-		action.Command = 616
+	// A pending login must not replace normal offline scheduling on every tick.
+	autoTick := action.Command == 0
+	var verifiedOne *auth.FullAccount
+	if autoTick && c.pendingMS != nil && len(c.jobs) == 0 {
+		if c.pendingMS.waiting(time.Now()) {
+			result.Status = c.pendingMS.waitStatus()
+		} else {
+			action.Command = 616
+		}
 	}
 	if action.Command == 603 || action.Command == 618 || action.Command == 616 {
 		var a *auth.FullAccount
@@ -112,13 +119,16 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			if action.Command == 618 {
 				result.Status = "Không thể kết nối Dropbox. Kiểm tra mạng và quyền truy cập."
 			} else if e == errMSWaiting {
-				result.Status = "OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại."
+				result.Status = c.pendingMS.waitStatus()
 			} else if e == errMSLimited {
 				result.Status = "Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau."
 			} else if action.Command == 616 {
 				result.Status = "Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft."
 			}
 		} else {
+			if action.Command == 616 {
+				verifiedOne = a
+			}
 			action.Letter = a.Letter
 			action.Command = 605
 			result.Owner = a.Letter
@@ -165,7 +175,14 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		again, pending := c.retry[l]
 		if m == nil && (cmd == 605 || pending && time.Now().After(again)) {
 			delete(c.retry, l)
-			m, c.notes[l] = connect(ctx, a)
+			if sameEnrollment(a, verifiedOne) {
+				m, c.notes[l] = mountChecked(a, oneDriveInfo{})
+				if m != nil {
+					c.deferFirstQuota(a)
+				}
+			} else {
+				m, c.notes[l] = connect(ctx, a)
+			}
 			if m != nil {
 				c.mounts[l] = m
 			} else {
@@ -201,7 +218,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		} else if cmd == 604 {
 			result.Status = "Chọn Kết nối lại để gắn ổ."
 		}
-		offline := c.offline(ctx, a, cmd, m, action.Command == 0)
+		offline := c.offline(ctx, a, cmd, m, autoTick && cmd == 0)
 		if offline != "" && l == action.Letter && result.Status == "" {
 			result.Status = offline
 		}
