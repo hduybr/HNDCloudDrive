@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-dev.76 - 2026-12-20
+
+- Replace the Full account list and button grid with a compact Windows drive panel. Add the HND cloud and disk icon to the application and installer.
+- Double-click to open a drive. Use a right-click or the overflow button for actions specific to that account. Keep shared drives read-only. Page through additional drives with the wheel or keyboard.
+- Fetch account storage in the background, check the returned identity, and display the actual Google quota when available. Keep the previous drive letter for actions queued during refresh.
+- Add an About panel with author, version and local build time. The HND icon opens privacy and safe exit. Keep offline confirmation, pending-upload protection and automatic sync preferences.
+
 ## 0.1.0-dev.75 - 2026-12-20
 
 - Protect refused file deletions on older Cloud Files builds. Restore the original file by handle only after checking for competing delete access. Keep the personal provider platform gate.

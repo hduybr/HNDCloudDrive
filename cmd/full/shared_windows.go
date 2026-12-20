@@ -173,9 +173,9 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 				}
 				v.Status = "Ổ đang bận."
 			case 605, 609, 610, 611, 614, 615:
-				v.Status = "Hãy chọn dòng My Drive của tài khoản."
+				v.Status = "Hãy chọn ổ My Drive của tài khoản."
 			}
 		}
-		v.Rows = append(v.Rows, l+":     "+s.root.Name+" · "+m.account.Email+" · "+label)
+		v.Drives = append(v.Drives, wincloud.FullDrive{Letter: l, Title: s.root.Name, Email: m.account.Email, Status: label, Ready: label == "Chỉ đọc", Mounted: true, Shared: true})
 	}
 }

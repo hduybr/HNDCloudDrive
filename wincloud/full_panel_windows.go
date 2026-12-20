@@ -4,11 +4,14 @@ package wincloud
 
 import (
 	"errors"
-	"golang.org/x/sys/windows"
+	"reflect"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 const fullClass = "HNDCloudDriveFull"
@@ -17,51 +20,70 @@ type FullAction struct {
 	Command      int
 	Letter, Path string
 }
+type FullQuota struct {
+	Known       bool
+	Used, Limit int64
+}
+type FullDrive struct {
+	Letter, Title, Email, Status, Offline string
+	Shared, Mounted, Ready, Idle, Auto    bool
+	Quota                                 FullQuota
+}
 type FullView struct {
-	Rows    []string
-	Choices []string
-	Owner   string
-	Status  string
-	Exit    bool
+	Drives        []FullDrive
+	Choices       []string
+	Owner, Status string
+	Exit          bool
 }
 type fullWindow struct {
-	integrated bool
-	h          uintptr
-	controls   map[int]uintptr
-	run        func(FullAction) FullView
-	rows       []string
-	result     chan FullView
-	busy       bool
-	next       time.Time
+	integrated                         bool
+	h                                  uintptr
+	run                                func(FullAction) FullView
+	result                             chan FullView
+	busy                               bool
+	next                               time.Time
+	view                               FullView
+	version, stamp, selected, progress string
+	page, focus, hover                 int
+	menu                               *panelMenu
+	about                              bool
+	pending                            FullAction
+	images                             panelImages
 }
 
 var fullActive *fullWindow
 var fullProc = syscall.NewCallback(fullWindowProc)
 
-func (f *fullWindow) send(id, msg int, w, l uintptr) uintptr {
-	n, _, _ := trayUser.NewProc("SendMessageW").Call(f.controls[id], uintptr(msg), w, l)
-	return n
+func (f *fullWindow) invalidate() {
+	if f.h == 0 {
+		return
+	}
+	trayUser.NewProc("InvalidateRect").Call(f.h, 0, 0)
 }
 func (f *fullWindow) start(id int) {
 	if f.busy {
+		if id != 0 && f.progress == "" && f.pending.Command == 0 {
+			f.pending = FullAction{Command: id, Letter: f.selected}
+		}
 		return
 	}
-	act := FullAction{Command: id}
-	i := int(f.send(601, 0x188, 0, 0))
-	if i >= 0 && i < len(f.rows) {
-		act.Letter = f.rows[i][:1]
+	act := FullAction{Command: id, Letter: f.selected}
+	if id != 0 {
+		f.invalidate()
 	}
-	if id == 603 && !f.integrated && len(f.rows) == 0 {
+	if id == 603 && !f.integrated && len(f.view.Drives) == 0 {
+		f.busy = true
 		act.Path = chooseViewerJSON(f.h, previewVietnamese)
+		f.busy = false
 		if act.Path == "" {
 			return
 		}
 	}
 	if id == 603 {
-		viewText(f.controls[602], "Hãy chọn tài khoản và xác nhận quyền trong trình duyệt Google.")
+		f.progress = "Hãy chọn tài khoản và xác nhận quyền trong trình duyệt Google."
 	}
 	if id == 609 {
-		viewText(f.controls[602], "Đang tìm bộ nhớ dùng chung…")
+		f.progress = "Đang tìm bộ nhớ dùng chung…"
 	}
 	if id == 610 {
 		if act.Letter == "" {
@@ -97,11 +119,21 @@ func (f *fullWindow) start(id int) {
 		}
 	}
 	if id == 607 {
-		viewText(f.controls[602], "Đang kiểm tra hàng đợi trước khi thoát…")
+		f.progress = "Đang kiểm tra hàng đợi trước khi thoát…"
 	}
 	f.busy = true
+	if id == 1 {
+		f.progress = "Đang kiểm tra phiên đăng nhập…"
+	}
+	if id == 605 {
+		f.progress = "Đang kết nối lại…"
+	}
+	if id == 606 {
+		f.progress = "Đang kiểm tra tệp chờ tải lên…"
+	}
 	go func() { f.result <- f.run(act) }()
 }
+
 func (f *fullWindow) tick() {
 	select {
 	case v := <-f.result:
@@ -111,19 +143,25 @@ func (f *fullWindow) tick() {
 			trayUser.NewProc("DestroyWindow").Call(f.h)
 			return
 		}
-		i := int(f.send(601, 0x188, 0, 0))
-		if i < 0 || i >= len(v.Rows) {
-			i = 0
+		if f.progress != "" || !reflect.DeepEqual(v, f.view) {
+			f.invalidate()
 		}
-		f.send(601, 0x184, 0, 0)
-		for _, row := range v.Rows {
-			p := trayUTF(row)
-			f.send(601, 0x180, 0, uintptr(unsafe.Pointer(p)))
-			runtime.KeepAlive(p)
+		f.progress = ""
+		f.view = v
+		if f.page*2 >= len(v.Drives) {
+			f.page = 0
 		}
-		f.rows = v.Rows
-		f.send(601, 0x186, uintptr(i), 0)
-		viewText(f.controls[602], v.Status)
+		if f.menu != nil && f.menu.letter != "" {
+			found := false
+			for _, d := range v.Drives {
+				if d.Letter == f.menu.letter {
+					found = true
+				}
+			}
+			if !found {
+				f.menu = nil
+			}
+		}
 		if len(v.Choices) > 0 {
 			f.busy = true
 			choice := f.shareMenu(v.Choices)
@@ -133,8 +171,11 @@ func (f *fullWindow) tick() {
 				f.busy = false
 			}
 		}
-		if len(f.rows) > 0 {
-			viewText(f.controls[603], "+ Thêm tài khoản")
+		if !f.busy && f.pending.Command != 0 {
+			act := f.pending
+			f.pending = FullAction{}
+			f.selected = act.Letter
+			f.start(act.Command)
 		}
 	default:
 		if !f.busy && time.Now().After(f.next) {
@@ -144,18 +185,13 @@ func (f *fullWindow) tick() {
 }
 func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 	if f := fullActive; f != nil && f.h == h {
+		x, y := int(int16(l)), int(int16(l>>16))
 		switch msg {
-		case 0x111:
-			id := int(w & 65535)
-			if l != 0 && l == f.controls[id] {
-				if (id >= 603 && id <= 612 && id != 608 || id == 614) && w>>16 == 0 {
-					f.start(id)
-				}
-				if id == 601 && w>>16 == 2 {
-					f.start(604)
-				}
-			}
+		case 0x0f:
+			f.paint()
 			return 0
+		case 0x14:
+			return 1
 		case 0x113:
 			f.tick()
 			return 0
@@ -165,12 +201,68 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case 2:
 			trayUser.NewProc("PostQuitMessage").Call(0)
 			return 0
+		case 0x200:
+			k := f.hit(x, y)
+			if k != f.hover {
+				f.hover = k
+				f.invalidate()
+			}
+			if k != 0 {
+				cursor, _, _ := trayUser.NewProc("LoadCursorW").Call(0, 32649)
+				trayUser.NewProc("SetCursor").Call(cursor)
+			}
+			return 0
+		case 0x201:
+			if !f.about && f.menu == nil && f.hit(x, y) == 0 && y < 64 {
+				trayUser.NewProc("ReleaseCapture").Call()
+				trayUser.NewProc("SendMessageW").Call(h, 0xa1, 2, 0)
+				return 0
+			}
+		case 0x202:
+			f.click(x, y, false)
+			return 0
+		case 0x203:
+			if !f.about && f.menu == nil {
+				id := f.hit(x, y)
+				if d, ok := f.card(id); ok && id <= secondCard {
+					f.open(d)
+				}
+			}
+			return 0
+		case 0x204:
+			return 0
+		case 0x205:
+			f.click(x, y, true)
+			return 0
+		case 0x100:
+			f.keyboard(int(w))
+			return 0
+		case 0x104:
+			if w == 121 {
+				f.keyboard(121)
+				return 0
+			}
+		case 0x20a:
+			if f.menu == nil && !f.about {
+				if int16(w>>16) < 0 {
+					f.changePage(1)
+				} else {
+					f.changePage(-1)
+				}
+			}
+			return 0
+		case 0x06:
+			if w&0xffff == 0 {
+				f.menu = nil
+				f.hover = 0
+				f.invalidate()
+			}
 		}
 	}
 	r, _, _ := trayDef.Call(h, uintptr(msg), w, l)
 	return r
 }
-func RunFullPanel(title string, integrated bool, run func(FullAction) FullView) error {
+func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAction) FullView) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	mutex, e := windows.CreateMutex(nil, false, trayUTF("Local\\"+fullClass))
@@ -192,45 +284,32 @@ func RunFullPanel(title string, integrated bool, run func(FullAction) FullView) 
 	}
 	instance, _, _ := trayKernel.NewProc("GetModuleHandleW").Call(0)
 	cursor, _, _ := trayUser.NewProc("LoadCursorW").Call(0, 32512)
-	class := trayClass{Size: uint32(unsafe.Sizeof(trayClass{})), Proc: fullProc, Instance: instance, Name: name, Cursor: cursor, Brush: 16}
+	big, _, _ := trayUser.NewProc("LoadImageW").Call(instance, 1, 1, 32, 32, 0x8000)
+	small, _, _ := trayUser.NewProc("LoadImageW").Call(instance, 1, 1, 16, 16, 0x8000)
+	class := trayClass{Size: uint32(unsafe.Sizeof(trayClass{})), Proc: fullProc, Style: 0x20008, Icon: big, SmallIcon: small, Instance: instance, Name: name, Cursor: cursor, Brush: 16}
 	if atom, _, _ := trayUser.NewProc("RegisterClassExW").Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
 		return errors.New("class")
 	}
 	defer runtime.KeepAlive(name)
-	h := wuCreateWindow(fullClass, title, 0xca0000, -2147483648, 0, 730, 470, 0, 0, instance)
+
+	var area panelRect
+	trayUser.NewProc("SystemParametersInfoW").Call(48, 0, uintptr(unsafe.Pointer(&area)), 0)
+	x := (int(area.right+area.left) - panelW) / 2
+	y := (int(area.top+area.bottom) - panelH) / 2
+	h := wuCreateWindow(fullClass, title, 0x800a0000, max(0, x), max(0, y), panelW, panelH, 0, 0, instance)
 	if h == 0 {
 		return errors.New("window")
 	}
-	f := &fullWindow{h: h, integrated: integrated, run: run, result: make(chan FullView, 1), controls: map[int]uintptr{}}
-	font, _, _ := windows.NewLazySystemDLL("gdi32.dll").NewProc("GetStockObject").Call(17)
-	for _, c := range []struct {
-		id                  int
-		class, text         string
-		x, y, width, height int
-		style               uintptr
-	}{
-		{600, "STATIC", "Google Drive    ·    Chọn tài khoản rồi bấm Mở ổ đĩa, hoặc nhấp đúp vào dòng bên dưới.", 18, 14, 677, 26, 0},
-		{601, "LISTBOX", "", 18, 45, 676, 108, 0x00a10101},
-		{602, "STATIC", "Đang kiểm tra phiên đăng nhập…", 18, 161, 676, 42, 0},
-		{603, "BUTTON", "Đăng nhập Google", 18, 208, 159, 35, 0x10000},
-		{604, "BUTTON", "Mở ổ đĩa", 186, 208, 115, 35, 0x10000},
-		{605, "BUTTON", "Kết nối lại", 310, 208, 125, 35, 0x10000},
-		{606, "BUTTON", "Ngắt ổ", 444, 208, 112, 35, 0x10000},
-		{607, "BUTTON", "Thoát ứng dụng", 565, 208, 129, 35, 0x10000},
-		{609, "BUTTON", "Mục dùng chung…", 18, 254, 170, 35, 0x10000},
-		{610, "BUTTON", "Đồng bộ ngoại tuyến…", 198, 254, 172, 35, 0x10000},
-		{611, "BUTTON", "Mở thư mục ngoại tuyến", 380, 254, 177, 35, 0x10000},
-		{614, "BUTTON", "Tự đồng bộ…", 566, 254, 128, 35, 0x10000},
-		{612, "BUTTON", "Quyền riêng tư", 18, 368, 145, 32, 0x10000},
-		{613, "STATIC", "Kết nối trực tiếp với Google. Phiên và bộ đệm lưu trên máy này.\r\nChỉ cấp quyền cho ứng dụng bạn tin cậy.", 178, 366, 516, 43, 0},
-		{608, "STATIC", "Thay đổi trong ổ đĩa sẽ cập nhật Google Drive, kể cả thao tác xóa. Nút × thu nhỏ cửa sổ.\r\nĐóng tệp đang sửa trước khi ngắt ổ. Dùng nút Thoát ứng dụng để dừng các ổ đĩa.", 18, 307, 678, 55, 0},
-	} {
-		ctrl := wuCreateWindow(c.class, c.text, 0x50000000|c.style, c.x, c.y, c.width, c.height, h, uintptr(c.id), instance)
-		if ctrl == 0 {
-			return errors.New("control")
+	f := &fullWindow{h: h, integrated: integrated, run: run, result: make(chan FullView, 1), version: version, stamp: stamp}
+	if err := f.images.load(); err != nil {
+		trayUser.NewProc("DestroyWindow").Call(h)
+		return err
+	}
+	region, _, _ := panelGDI.NewProc("CreateRoundRectRgn").Call(0, 0, panelW+1, panelH+1, 46, 46)
+	if region != 0 {
+		if ok, _, _ := trayUser.NewProc("SetWindowRgn").Call(h, region, 1); ok == 0 {
+			panelGDI.NewProc("DeleteObject").Call(region)
 		}
-		f.controls[c.id] = ctrl
-		f.send(c.id, 0x30, font, 1)
 	}
 	fullActive = f
 	defer func() { fullActive = nil }()
@@ -243,13 +322,11 @@ func RunFullPanel(title string, integrated bool, run func(FullAction) FullView) 
 		if int32(n) <= 0 {
 			return nil
 		}
-		if n, _, _ := trayUser.NewProc("IsDialogMessageW").Call(h, uintptr(unsafe.Pointer(&m))); n == 0 {
-			trayUser.NewProc("TranslateMessage").Call(uintptr(unsafe.Pointer(&m)))
-			trayUser.NewProc("DispatchMessageW").Call(uintptr(unsafe.Pointer(&m)))
-		}
+
+		trayUser.NewProc("TranslateMessage").Call(uintptr(unsafe.Pointer(&m)))
+		trayUser.NewProc("DispatchMessageW").Call(uintptr(unsafe.Pointer(&m)))
 	}
 }
-
 func (f *fullWindow) shareMenu(names []string) int {
 	menu, _, _ := trayUser.NewProc("CreatePopupMenu").Call()
 	if menu == 0 {
@@ -257,15 +334,15 @@ func (f *fullWindow) shareMenu(names []string) int {
 	}
 	defer trayUser.NewProc("DestroyMenu").Call(menu)
 	for i, n := range names {
-		if !trayAppend(menu, 0, uintptr(i+1), n) {
+		if !trayAppend(menu, 0, uintptr(i+1), strings.TrimSpace(n)) {
 			return 0
 		}
 	}
 	var bounds struct{ left, top, right, bottom int32 }
-	ok, _, _ := trayUser.NewProc("GetWindowRect").Call(f.controls[609], uintptr(unsafe.Pointer(&bounds)))
+	ok, _, _ := trayUser.NewProc("GetWindowRect").Call(f.h, uintptr(unsafe.Pointer(&bounds)))
 	if ok == 0 {
 		return 0
 	}
-	id, _, _ := trayUser.NewProc("TrackPopupMenu").Call(menu, 0x180, uintptr(bounds.left), uintptr(bounds.bottom), 0, f.h, 0)
+	id, _, _ := trayUser.NewProc("TrackPopupMenu").Call(menu, 0x180, uintptr(bounds.left+90), uintptr(bounds.top+100), 0, f.h, 0)
 	return int(id)
 }

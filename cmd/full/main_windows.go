@@ -14,11 +14,12 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.75"
+const Version = "0.1.0-dev.76"
 
 var BuildStamp = "unstamped"
 
 type controller struct {
+	quotas      map[string]*quotaPoll
 	auto        map[string]*autoSchedule
 	shares      map[string]shareView
 	choices     []sharedRoot
@@ -134,11 +135,14 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			}
 		}
 		label := c.notes[l]
+		ready, idle := false, false
 		if m != nil {
 			s, e := m.stats()
 			if e != nil || !occupied(l) {
 				label = "Đang kết nối…"
 			} else {
+				ready = true
+				idle = !s.busy()
 				switch {
 				case s.OutOfSpace:
 					label = "Thiếu dung lượng đệm"
@@ -162,18 +166,19 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		if offline != "" && l == action.Letter && result.Status == "" {
 			result.Status = offline
 		}
-		if s := c.auto[a.Key()]; s != nil && s.enabled {
-			label = "Tự động · " + label
-		}
+		auto := c.auto[a.Key()]
+		card := wincloud.FullDrive{Letter: l, Email: a.Email, Status: label, Mounted: m != nil, Ready: ready, Idle: idle, Auto: auto != nil && auto.enabled, Offline: offline}
 		if c.jobs[l] != nil {
-			label += " · Đang đồng bộ ngoại tuyến"
+			card.Idle = false
+			card.Status = "Đang đồng bộ ngoại tuyến…"
 		}
-		result.Rows = append(result.Rows, l+":     "+a.Email+"      ·      "+label)
+		if ready {
+			card.Quota = c.accountQuota(a)
+		}
+		result.Drives = append(result.Drives, card)
 	}
 	c.showShares(action, &result)
-	if result.Status == "" {
-		result.Status = "My Drive  ·  Tệp được tải khi mở. Google Tài liệu, Trang tính và Trang trình bày mở trong trình duyệt."
-	}
+
 	return result
 }
 func main() {
@@ -189,7 +194,7 @@ func main() {
 		title += " · " + t.Format("02/01/2006 15:04:05") + " ICT"
 	}
 	c := controller{mounts: map[string]*mount{}, notes: map[string]string{}, retry: map[string]time.Time{}}
-	if wincloud.RunFullPanel(title, auth.HasDesktopClient(), c.run) != nil {
+	if wincloud.RunFullPanel(title, Version, BuildStamp, auth.HasDesktopClient(), c.run) != nil {
 		os.Exit(1)
 	}
 }

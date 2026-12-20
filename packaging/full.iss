@@ -20,6 +20,7 @@ DisableProgramGroupPage=yes
 DisableDirPage=yes
 DisableReadyPage=no
 WizardStyle=modern
+SetupIconFile=..\wincloud\assets\HNDCloudDrive.ico
 UninstallDisplayIcon={app}\HNDCloudDrive-Full.exe
 OutputDir=..\dist
 OutputBaseFilename=HNDCloudDrive-Full-{#Version}-win-x64-Setup

@@ -64,8 +64,16 @@ try {
             $options=@("-overlay=$overlay")
             $mode='integrated-desktop'
         }
-        go build @options -buildvcs=true -trimpath "-ldflags=-H=windowsgui -X main.BuildStamp=$stamp" -o $out ./cmd/full
-        if($LASTEXITCODE){throw 'Build failed'}
+        $resource=Join-Path $PWD 'cmd\full\brand_windows_amd64.syso'
+        if(Test-Path $resource){throw 'Icon resource already exists'}
+        try {
+            go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico wincloud/assets/HNDCloudDrive.ico -o $resource
+            if($LASTEXITCODE){throw 'Icon resource failed'}
+            go build @options -buildvcs=true -trimpath "-ldflags=-H=windowsgui -X main.BuildStamp=$stamp" -o $out ./cmd/full
+            if($LASTEXITCODE){throw 'Build failed'}
+        } finally {
+            if(Test-Path $resource){Remove-Item -LiteralPath $resource -Force}
+        }
         if ($PublicDesktopJson) {
             $binary=[Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path $out)))
             if (!$binary.Contains($minimal)) {throw 'Missing integrated Desktop client'}

@@ -22,6 +22,7 @@
 # Outputs, coverage and editor state
 /bin/
 /dist/
+/cmd/full/brand_windows_amd64.syso
 /out/
 /vendor/
 *.exe
