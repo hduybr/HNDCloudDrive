@@ -8,6 +8,7 @@ import (
 	"hnd/clouddrive/workspace"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -38,7 +39,7 @@ func (l *WorkspaceLetter) Attach(ctx context.Context, path, key string) bool {
 		return false
 	}
 	if used {
-		return isOwnSubstMapping(old, root)
+		return workspaceAliasMatches(old, root, path)
 	}
 	mask, e := windows.GetLogicalDrives()
 	if e != nil || cloudLetterOccupied('Z', mask) {
@@ -49,18 +50,18 @@ func (l *WorkspaceLetter) Attach(ctx context.Context, path, key string) bool {
 		return false
 	}
 	// SUBST refuses an already assigned letter instead of stacking mappings.
-	cmd := exec.CommandContext(ctx, filepath.Join(sys, "subst.exe"), "Z:", root)
+	cmd := exec.CommandContext(ctx, filepath.Join(sys, "subst.exe"), "Z:", path)
 	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	if cmd.Run() != nil {
 		return false
 	}
 	dev, _ := windows.UTF16PtrFromString("Z:")
-	raw, _ := windows.UTF16PtrFromString("\\??\\" + root)
+	raw, _ := windows.UTF16PtrFromString("\\??\\" + path)
 	l.unmap = func() {
 		_ = windows.DefineDosDevice(windows.DDD_REMOVE_DEFINITION|windows.DDD_EXACT_MATCH_ON_REMOVE|windows.DDD_RAW_TARGET_PATH, dev, raw)
 	}
 	target, occupied, e := currentDosTarget('Z')
-	return e == nil && occupied && isOwnSubstMapping(target, root)
+	return e == nil && occupied && workspaceAliasMatches(target, root, path)
 }
 func (l *WorkspaceLetter) Close() {
 	l.mu.Lock()
@@ -70,4 +71,13 @@ func (l *WorkspaceLetter) Close() {
 		l.unmap()
 		l.unmap = nil
 	}
+}
+
+// QueryDosDevice returns a native prefix, even when the original SUBST
+// used a Win32 volume GUID. Compare only the exact two pinned spellings.
+func workspaceAliasMatches(target, canonical, path string) bool {
+	if !strings.HasPrefix(canonical, "\\\\?\\Volume{") {
+		return false
+	}
+	return strings.EqualFold(target, "\\??\\"+strings.TrimPrefix(canonical, "\\\\?\\")) || strings.EqualFold(target, "\\??\\"+path)
 }

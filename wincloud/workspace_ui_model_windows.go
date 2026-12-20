@@ -71,10 +71,13 @@ func (m workspaceUIModel) view(lang previewLanguage) workspaceUIPresentation {
 	}
 	s := m.status
 	if s.FolderReady {
-		p.description = pick("Dùng Mở thư mục để làm việc. Tối đa 64 tệp, mỗi tệp 5 MiB. Dùng tên không dấu, có phần mở rộng, không tạo thư mục con.", "Use Open folder. Up to 64 files, 5 MiB each. Use simple ASCII names with an extension and no subfolders.")
+		p.description = pick("Dùng Mở thư mục để làm việc. Tối đa 64 tệp, mỗi tệp 5 MiB. Hỗ trợ tên tiếng Việt có phần mở rộng. Không đồng bộ thư mục con.", "Use Open folder. Up to 64 files, 5 MiB each. Use English or Vietnamese names with an extension and no subfolders.")
 		if s.Letter {
-			p.description = pick("Ổ Z: · Thư mục riêng, tối đa 64 tệp, mỗi tệp 5 MiB. Dùng tên không dấu, có phần mở rộng. Không đồng bộ thư mục con hoặc thao tác xóa.", "Z: · Dedicated folder, up to 64 files, 5 MiB each. Use ASCII names with an extension. Subfolders and deletions are not synced.")
+			p.description = pick("Ổ Z: · Thư mục riêng, tối đa 64 tệp, mỗi tệp 5 MiB. Hỗ trợ tên tiếng Việt có phần mở rộng. Không đồng bộ thư mục con hoặc thao tác xóa.", "Z: · Dedicated folder, up to 64 files, 5 MiB each. Use English or Vietnamese names with an extension. Subfolders and deletions are not synced.")
 		}
+	}
+	if s.Configured && s.FolderReady && !s.NeedsSignIn {
+		p.enableLabel = pick("Đã đăng nhập", "Signed in")
 	}
 	if s.Configured && s.NeedsSignIn {
 		p.enableLabel = pick("Đăng nhập lại Google", "Sign in to Google again")

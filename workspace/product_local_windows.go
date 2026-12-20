@@ -22,33 +22,9 @@ var ErrProductLocal = errors.New("local workspace is busy, missing, or not the e
 var ErrProductFilename = errors.New("unsupported flat workspace file name")
 var ErrProductRecoveryFull = errors.New("local recovery storage is full; no working bytes were moved")
 
-// ValidateProductFilename limits the first integration to flat, portable ASCII
-// names. Windows reserved device basenames, case aliases, ADS, path traversal,
-// and generated short-name aliases are excluded.
+// Both native file access and remote indexing must agree on every name.
 func ValidateProductFilename(name string) error {
-	if len(name) < 1 || len(name) > 100 || strings.TrimRight(name, " .") != name {
-		return ErrProductFilename
-	}
-	isAlnum := func(c byte) bool {
-		return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9'
-	}
-	if !isAlnum(name[0]) {
-		return ErrProductFilename
-	}
-	for i := range len(name) {
-		c := name[i]
-		if !isAlnum(c) && c != ' ' && c != '.' && c != '_' && c != '-' {
-			return ErrProductFilename
-		}
-	}
-	base, _, _ := strings.Cut(strings.ToUpper(name), ".")
-	base = strings.TrimRight(base, " ")
-	switch base {
-	case "CON", "PRN", "AUX", "NUL":
-		return ErrProductFilename
-	}
-	if len(base) == 4 && (strings.HasPrefix(base, "COM") || strings.HasPrefix(base, "LPT")) &&
-		base[3] >= '0' && base[3] <= '9' {
+	if _, err := ProductDocumentKey(name); err != nil {
 		return ErrProductFilename
 	}
 	return nil

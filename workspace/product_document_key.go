@@ -5,21 +5,25 @@ import (
 	"encoding/hex"
 	"errors"
 	"strings"
+	"unicode"
 )
 
 var ErrProductDocumentName = errors.New("unsafe product workspace filename")
 
 // ProductDocumentKey is shared by remote indexing and the local scanner.
-// Initial scope is flat Win32 ASCII basenames; it never normalizes arbitrary
-// remote paths or chooses among Unicode/external aliases.
+// Use precomposed Vietnamese letters only. No combining marks, path
+// separators or compatibility characters. Preserve the old ASCII keys.
+// The byte limit also bounds the UTF-8 Drive appProperties value.
 func ProductDocumentKey(s string) (string, error) {
-	alnum := func(ch byte) bool { return ch >= '0' && ch <= '9' || ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z' }
-	if len(s) == 0 || len(s) > 100 || !alnum(s[0]) || strings.HasSuffix(s, " ") || strings.HasSuffix(s, ".") {
+	if len(s) == 0 || len(s) > 100 || strings.HasSuffix(s, " ") || strings.HasSuffix(s, ".") {
 		return "", ErrProductDocumentName
 	}
-	for i := 1; i < len(s); i++ {
-		ch := s[i]
-		if !alnum(ch) && !strings.ContainsRune(" ._-", rune(ch)) {
+	const vn = "àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ"
+	for pos, ch := range s {
+		if ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z' || ch >= '0' && ch <= '9' || strings.ContainsRune(vn, unicode.ToLower(ch)) {
+			continue
+		}
+		if pos == 0 || !strings.ContainsRune(" ._-", ch) {
 			return "", ErrProductDocumentName
 		}
 	}

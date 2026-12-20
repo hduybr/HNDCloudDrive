@@ -30,26 +30,28 @@ type WorkspaceWorkerBackend struct {
 	Enroll    func(context.Context) error
 	CheckAuth func(context.Context) error
 
-	mu          sync.Mutex
-	open        func(context.Context) error
-	worker      *workspaceproduct.Coordinator
-	loop        bool
-	busy        bool
-	running     bool
-	initialized bool
-	configured  bool
-	notEnrolled bool
-	unavailable bool
-	needsSignIn bool
-	attention   bool
-	checked     bool
-	dirty       bool
-	generation  uint64
-	letter      bool
-	skipped     uint32
-	pending     uint32
-	conflict    uint32
-	connection  WorkspaceUIConnectivity
+	mu               sync.Mutex
+	wake             chan struct{}
+	open             func(context.Context) error
+	worker           *workspaceproduct.Coordinator
+	loop             bool
+	busy             bool
+	running          bool
+	initialized      bool
+	configured       bool
+	notEnrolled      bool
+	unavailable      bool
+	needsSignIn      bool
+	attention        bool
+	checked          bool
+	dirty            bool
+	discoveryPending bool
+	generation       uint64
+	letter           bool
+	skipped          uint32
+	pending          uint32
+	conflict         uint32
+	connection       WorkspaceUIConnectivity
 }
 
 func (b *WorkspaceWorkerBackend) Status(ctx context.Context) (WorkspaceUIStatus, error) {
@@ -191,6 +193,12 @@ func (b *WorkspaceWorkerBackend) InvalidateLocalChanges() {
 	b.generation++
 	b.checked = false
 	b.dirty = b.configured
+	if b.dirty && b.wake != nil {
+		select {
+		case b.wake <- struct{}{}:
+		default:
+		}
+	}
 }
 
 func (b *WorkspaceWorkerBackend) Sync(ctx context.Context) error {
@@ -223,6 +231,7 @@ func (b *WorkspaceWorkerBackend) Sync(ctx context.Context) error {
 	defer b.mu.Unlock()
 	b.busy, b.running = false, false
 	b.attention = false
+	b.discoveryPending = err == nil && r.Deferred > 0 && r.Scanned > 0 && r.HeldMissing == 0
 	switch {
 	case errors.Is(err, auth.ErrWorkspaceClientRequired):
 		b.unavailable, b.connection = true, WorkspaceUIUnknown
@@ -266,6 +275,8 @@ func (b *WorkspaceWorkerBackend) Run(ctx context.Context, interval time.Duration
 		return workspaceproduct.ErrBusy
 	}
 	b.loop = true
+	b.wake = make(chan struct{}, 1)
+	wake := b.wake
 	b.mu.Unlock()
 	defer func() { b.mu.Lock(); b.loop = false; b.mu.Unlock() }()
 
@@ -284,10 +295,26 @@ func (b *WorkspaceWorkerBackend) Run(ctx context.Context, interval time.Duration
 			_ = b.Sync(bounded)
 			cancel()
 		}
-		wait := time.NewTimer(interval)
+		next := interval
+		b.mu.Lock()
+		if b.dirty && b.discoveryPending && !b.attention && !b.needsSignIn && b.connection != WorkspaceUIOffline {
+			next = 3 * time.Second
+		}
+		b.mu.Unlock()
+		wait := time.NewTimer(next)
 		select {
 		case <-ctx.Done():
 			wait.Stop()
+		case <-wake:
+			wait.Stop()
+			// Wait for normal save/rename bursts and the scanner stability window.
+			delay := time.NewTimer(time.Second)
+			select {
+			case <-ctx.Done():
+				delay.Stop()
+				return ctx.Err()
+			case <-delay.C:
+			}
 		case <-wait.C:
 		}
 	}

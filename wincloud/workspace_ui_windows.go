@@ -58,6 +58,7 @@ type workspaceUIWindow struct {
 	result        chan workspaceUIResult
 	model         workspaceUIModel
 	nextRefresh   time.Time
+	caption       string
 	about         func(uintptr, previewLanguage)
 	languageMenu  func(uintptr, uintptr, previewLanguage) previewLanguage
 	saveLanguage  func(previewLanguage) error
@@ -123,7 +124,7 @@ func (a *workspaceUIWindow) tick() {
 
 func (a *workspaceUIWindow) render() {
 	p := a.model.view(a.lang)
-	viewText(a.h, p.title)
+	viewText(a.h, p.title+a.caption)
 	viewText(a.controls[wuTitleID], p.title)
 	viewText(a.controls[wuScopeID], p.description)
 	viewText(a.controls[wuStatusID], p.status)
@@ -297,6 +298,9 @@ func RunWorkspaceUIWithBuild(ctx context.Context, backend WorkspaceUIBackend, bu
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	a := &workspaceUIWindow{ctx: ctx, cancel: cancel, lang: lang, backend: backend, h: h, controls: make(map[int]uintptr), result: make(chan workspaceUIResult, 1)}
+	if t, e := time.Parse(time.RFC3339, build.BuildStamp); e == nil {
+		a.caption = " · " + build.Version + " · " + t.In(time.FixedZone("ICT", 7*3600)).Format("02/01/2006 15:04:05")
+	}
 	a.about = func(owner uintptr, lang previewLanguage) { showWorkspaceUIAbout(owner, lang, build) }
 	a.languageMenu, a.saveLanguage, a.languageError = previewLanguageMenu, saveWorkspaceLanguage, showWorkspaceLanguageError
 	if err = a.createControls(instance); err != nil {

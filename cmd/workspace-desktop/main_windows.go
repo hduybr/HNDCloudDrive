@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-var Version = "0.1.0-dev.68"
+var Version = "0.1.0-dev.69"
 var BuildStamp = "unstamped"
 var Author = "Hoàng Ngọc Duy"
 

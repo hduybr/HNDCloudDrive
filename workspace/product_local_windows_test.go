@@ -97,7 +97,7 @@ func TestProductLocalMultifileIndependentClaimsAndEdits(t *testing.T) {
 
 func TestProductLocalRejectsUnsafeNamesWrongScopeAndExistingWorkspace(t *testing.T) {
 	p, path := newProductTest(t)
-	unsafe := []string{"CON", "COM1.txt", "LPT0.foo", "AUX   .doc", "NUL  .pdf", ".hidden", "x:y", "..\\path.txt", "a/next.txt", "a.", "name ", "A~1.xlsx", "Dữ liệu.csv", strings.Repeat("a", 101)}
+	unsafe := []string{"CON", "COM1.txt", "LPT0.foo", "AUX   .doc", "NUL  .pdf", ".hidden", "x:y", "..\\path.txt", "a/next.txt", "a.", "name ", "A~1.xlsx", "Du\u0303 lieu.csv", strings.Repeat("a", 101)}
 	for _, n := range unsafe {
 		if !errors.Is(ValidateProductFilename(n), ErrProductFilename) {
 			t.Fatalf("unsafe or unsupported name %q accepted", n)

@@ -75,6 +75,7 @@ type desktopReady struct {
 func (s *DesktopState) WorkspaceID() string  { return s.seed.Workspace }
 func (s *DesktopState) PermissionID() string { return s.seed.PermissionID }
 func (s *DesktopState) AnchorDir() string    { return filepath.Join(s.dir, desktopAnchorName) }
+func (s *DesktopState) LocalRootKey() string { return s.local.LocalRootKey() }
 func (s *DesktopState) WorkDir() string      { return s.local.WorkDir() }
 
 func (s *DesktopState) VerifyAccount(permissionID string) error {

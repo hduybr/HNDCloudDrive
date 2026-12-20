@@ -530,10 +530,33 @@ func TestIndependentWin10ProductBusyEditorKeepsLocalAndRemoteEdits(t *testing.T)
 	}
 }
 
+func TestVietnameseWorkspaceNativeRoundtrip(t *testing.T) {
+	w := qaNewWorld()
+	a := w.openPeer(t, filepath.Join(t.TempDir(), "fixture-a"), true)
+	b := w.openPeer(t, filepath.Join(t.TempDir(), "fixture-b"), true)
+	const file = "Đề kiểm tra Khoa học 6.txt"
+	a.write(file, "Học kỳ I")
+	if r := a.cycle(); r.Published != 1 {
+		t.Fatal(r)
+	}
+	if r := b.cycle(); r.Pulled != 1 {
+		t.Fatal(r)
+	}
+	b.check(file, "Học kỳ I")
+	b.write(file, "Học kỳ II")
+	if r := b.cycle(); r.Published != 1 {
+		t.Fatal(r)
+	}
+	if r := a.cycle(); r.Pulled != 1 {
+		t.Fatal(r)
+	}
+	a.check(file, "Học kỳ II")
+}
+
 func TestIndependentWin10ProductSkipsUnsupportedFilesWithoutChangingThem(t *testing.T) {
 	w := qaNewWorld()
 	a := w.openPeer(t, filepath.Join(t.TempDir(), "fixture-a"), true)
-	const unicodeName = "b\u00e0i t\u1eadp.txt"
+	const unicodeName = "ba\u0300i ta\u0323p.txt"
 	a.write("supported.txt", "normal")
 	a.write(unicodeName, "preserve-user-file")
 	if e := os.Mkdir(a.path("nested"), 0700); e != nil {

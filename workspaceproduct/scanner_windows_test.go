@@ -35,7 +35,7 @@ func TestNativeNTFSScannerOnlyInventoriesBoundRegularFlatNames(t *testing.T) {
 	}
 	s := NTFSScanner{Dir: d, RootKey: key}
 	l, e := s.Scan(context.Background())
-	if e != nil || !l.Complete || l.RootKey != key || len(l.Names) != 1 || l.Names[0] != "report.txt" || l.Skipped != 9 || l.Stamps["report.txt"].FileID == 0 || l.Stamps["report.txt"].Size != 9 {
+	if e != nil || !l.Complete || l.RootKey != key || len(l.Names) != 2 || l.Stamps["Vietnam-ế.txt"].FileID == 0 || l.Skipped != 8 || l.Stamps["report.txt"].FileID == 0 || l.Stamps["report.txt"].Size != 9 {
 		t.Fatalf("unexpected inventory: %+v %v", l, e)
 	}
 	s.Dir = t.TempDir()

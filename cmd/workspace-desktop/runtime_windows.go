@@ -208,6 +208,17 @@ func resumeDesktop(ctx, lifetime context.Context, observe func(string, string)) 
 	if err = d.VerifyAccount(current); err != nil {
 		return nil, nil, err
 	}
+	// Reopen only an already activated, sealed directory before contacting
+	// Google. Offline access must never enroll a folder or switch principals.
+	if observe != nil {
+		localAnchor, e := d.OpenWorkspaceAnchor()
+		if e == nil {
+			pending, check := d.WorkspaceActivationPending(localAnchor.Binding())
+			if check == nil && !pending {
+				observe(d.WorkDir(), d.LocalRootKey())
+			}
+		}
+	}
 	src, err := auth.OpenWorkspaceGoogleSession(lifetime, current)
 	if err != nil {
 		return nil, open, typedDesktopError(err)
@@ -233,9 +244,7 @@ func resumeDesktop(ctx, lifetime context.Context, observe func(string, string)) 
 	if err != nil {
 		return nil, open, err
 	}
-	if observe != nil {
-		observe(d.WorkDir(), n.Local.LocalRootKey())
-	}
+
 	return c, open, nil
 }
 

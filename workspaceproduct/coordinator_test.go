@@ -223,7 +223,7 @@ func TestDocumentKeysAndNameFences(t *testing.T) {
 	if e != nil || e2 != nil || a.Key != b.Key || len(a.Key) != 64 {
 		t.Fatal("case alias mismatch")
 	}
-	for _, name := range []string{"", "../escape", "C:x", "book:ads", "x/y", "a.", "a ", "~$tmp.xlsx", "CON.txt", "COM0.pdf", "LPT9 .txt", "Vietnam-ế.txt"} {
+	for _, name := range []string{"", "../escape", "C:x", "book:ads", "x/y", "a.", "a ", "~$tmp.xlsx", "CON.txt", "COM0.pdf", "LPT9 .txt", "Vietnam-e\u0302\u0301.txt"} {
 		if _, e := DocumentForName(name); !errors.Is(e, ErrScope) {
 			t.Fatalf("unsafe name accepted: %q", name)
 		}

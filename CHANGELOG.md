@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.69 - 2026-12-20
+
+- Recognize the pinned volume GUID and DOS path for Z: and clean up the exact mapping created by this process. Restore the verified local folder before online checks.
+- Accept precomposed Vietnamese filenames, preserve existing ASCII identities and coalesce file change notifications. Review existing skipped files before upgrading.
+- Show the version and ICT build time in the title bar and reflect the saved login in the main window.
+
 ## 0.1.0-dev.68 - 2026-12-20
 
 - Add Workspace Desktop with explicit Google Desktop client import, protected sign-in, local Z: access when free and scoped versioned files. Viewer dev.65 remains available separately.
