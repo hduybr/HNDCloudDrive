@@ -36,6 +36,7 @@ type FullView struct {
 	Exit          bool
 }
 type fullWindow struct {
+	lang                               int
 	integrated                         bool
 	h                                  uintptr
 	run                                func(FullAction) FullView
@@ -89,7 +90,7 @@ func (f *fullWindow) start(id int) {
 		if act.Letter == "" {
 			return
 		}
-		msg, title := trayUTF("Đồng bộ My Drive "+act.Letter+": với thư mục riêng trên máy? Lần đầu tải về các tệp thông thường. Các lần tiếp theo có thể sửa tệp thật trên cả hai phía. Hãy đóng tệp đang sửa và sao lưu trước. Xung đột giữ hai bản. Tệp Google và lối tắt được bỏ qua."), trayUTF("Bản ngoại tuyến · Đồng bộ hai chiều")
+		msg, title := trayUTF(f.tr("Đồng bộ My Drive ")+act.Letter+f.tr(": với thư mục riêng trên máy? Lần đầu tải về các tệp thông thường. Các lần tiếp theo có thể sửa tệp thật trên cả hai phía. Hãy đóng tệp đang sửa và sao lưu trước. Xung đột giữ hai bản. Tệp Google và lối tắt được bỏ qua.")), trayUTF(f.tr("Bản ngoại tuyến · Đồng bộ hai chiều"))
 		f.busy = true
 		yes, _, _ := trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x134)
 		runtime.KeepAlive(msg)
@@ -103,7 +104,7 @@ func (f *fullWindow) start(id int) {
 		if act.Letter == "" {
 			return
 		}
-		msg, title := trayUTF("Tự đồng bộ thư mục ngoại tuyến của ổ "+act.Letter+": mỗi 5 phút khi ứng dụng đang chạy? Tệp mới và thay đổi được tải lên Drive và tải về máy. Có thể tốn băng thông. Đóng tệp khi sửa xong.\r\n\r\nChọn Có (Yes) để bật, Không (No) để tắt hoặc Hủy (Cancel) để giữ nguyên."), trayUTF("Tự đồng bộ hai chiều · "+act.Letter+":")
+		msg, title := trayUTF(f.tr("Tự đồng bộ thư mục ngoại tuyến của ổ ")+act.Letter+f.tr(": mỗi 5 phút khi ứng dụng đang chạy? Tệp mới và thay đổi được tải lên Drive và tải về máy. Có thể tốn băng thông. Đóng tệp khi sửa xong.\r\n\r\nChọn Có (Yes) để bật, Không (No) để tắt hoặc Hủy (Cancel) để giữ nguyên.")), trayUTF(f.tr("Tự đồng bộ hai chiều · ")+act.Letter+":")
 		f.busy = true
 		choice, _, _ := trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x233)
 		runtime.KeepAlive(msg)
@@ -300,7 +301,7 @@ func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAc
 	if h == 0 {
 		return errors.New("window")
 	}
-	f := &fullWindow{h: h, integrated: integrated, run: run, result: make(chan FullView, 1), version: version, stamp: stamp}
+	f := &fullWindow{lang: savedLanguage(), h: h, integrated: integrated, run: run, result: make(chan FullView, 1), version: version, stamp: stamp}
 	if err := f.images.load(); err != nil {
 		trayUser.NewProc("DestroyWindow").Call(h)
 		return err
@@ -334,6 +335,9 @@ func (f *fullWindow) shareMenu(names []string) int {
 	}
 	defer trayUser.NewProc("DestroyMenu").Call(menu)
 	for i, n := range names {
+		if i == 0 {
+			n = f.tr(n)
+		}
 		if !trayAppend(menu, 0, uintptr(i+1), strings.TrimSpace(n)) {
 			return 0
 		}

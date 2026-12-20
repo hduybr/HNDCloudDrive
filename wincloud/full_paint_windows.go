@@ -111,6 +111,9 @@ func (g panelCanvas) text(x, y, w, h, size, weight int, c uint32, align int, s s
 		return
 	}
 	family := "Segoe UI"
+	if strings.IndexFunc(s, func(r rune) bool { return r >= 0x3400 && r <= 0x9fff }) >= 0 {
+		family = "Microsoft YaHei UI"
+	}
 	if weight == 0 {
 		family = "Segoe MDL2 Assets"
 		weight = 400
@@ -151,7 +154,7 @@ func (f *fullWindow) paint() {
 	if f.hot(logoID) {
 		g.text(49, 16, 12, 34, 10, 600, accent, 1, "▾")
 	}
-	g.text(62, 14, 230, 38, 17, 650, ink, 0, "HND CloudDrive")
+	g.text(58, 14, 135, 38, 16, 650, ink, 0, "HND CloudDrive")
 	button := func(id, x, w int, label string, sz int, c uint32) {
 		outline := uint32(0xdce6f4)
 		if f.hot(id) {
@@ -161,23 +164,27 @@ func (f *fullWindow) paint() {
 		g.box(x, 17, w, 32, 16, white, outline)
 		g.text(x, 16, w, 32, sz, 600, c, 1, label)
 	}
-	add := "+  Thêm tài khoản"
+	add := f.tr("+  Thêm tài khoản")
 	if len(f.view.Drives) == 0 {
-		add = "Đăng nhập Google"
+		add = f.tr("Đăng nhập Google")
 	}
-	button(603, 295, 132, add, 13, accent)
+	button(languageID, 194, 96, "", 12, ink)
+	g.flag(202, 27, f.lang)
+	g.text(222, 16, 56, 32, 12, 600, ink, 1, languages[f.lang])
+	g.text(275, 16, 12, 32, 12, 600, muted, 1, "▾")
+	button(603, 295, 132, add, 12, accent)
 	button(miniID, 440, 32, "−", 17, ink)
 	button(closeID, 482, 32, "×", 17, ink)
 	if len(f.view.Drives) == 0 {
 		g.box(19, 70, 496, 215, 20, white, 0xdce7f6)
 		g.pic(&f.images.badge, 234, 90, 66, 66)
-		g.text(28, 165, 478, 26, 16, 600, ink, 1, "Kết nối Google Drive")
-		g.text(36, 198, 462, 21, 13, 400, muted, 1, "Đăng nhập để mở tài khoản dưới dạng ổ đĩa trên máy.")
-		g.text(28, 221, 478, 22, 13, 400, muted, 1, "Quyền Drive cho phép đọc, tạo, sửa và xóa tệp thật.")
+		g.text(28, 165, 478, 26, 16, 600, ink, 1, f.tr("Kết nối Google Drive"))
+		g.text(36, 198, 462, 21, 13, 400, muted, 1, f.tr("Đăng nhập để mở tài khoản dưới dạng ổ đĩa trên máy."))
+		g.text(28, 221, 478, 22, 13, 400, muted, 1, f.tr("Quyền Drive cho phép đọc, tạo, sửa và xóa tệp thật."))
 		if f.hot(612) {
 			g.box(182, 244, 170, 26, 13, 0xe4efff, 0xe4efff)
 		}
-		g.text(34, 245, 466, 22, 13, 600, accent, 1, "Quyền riêng tư")
+		g.text(34, 245, 466, 22, 13, 600, accent, 1, f.tr("Quyền riêng tư"))
 	}
 	for i := 0; i < 2; i++ {
 		d, ok := f.card(firstCard + i)
@@ -216,7 +223,7 @@ func (f *fullWindow) paint() {
 		if d.Idle && d.Ready {
 			label = d.Quota.summary()
 		}
-		g.text(x+8, 248, 225, 22, 12, 400, muted, 1, label)
+		g.text(x+8, 248, 225, 22, 12, 400, muted, 1, f.localStatus(label))
 	}
 	count := 0
 	for _, d := range f.view.Drives {
@@ -224,16 +231,16 @@ func (f *fullWindow) paint() {
 			count++
 		}
 	}
-	summary := fmt.Sprintf("%d ổ đã kết nối", count)
+	summary := fmt.Sprintf(f.tr("%d ổ đã kết nối"), count)
 	status := f.view.Status
 	if f.progress != "" {
 		status = f.progress
 	}
 	if status != "" {
-		summary = status
+		summary = f.localStatus(status)
 	}
 	if f.hot(logoID) {
-		summary = "Menu ứng dụng · Quyền riêng tư · Thoát"
+		summary = f.tr("Menu ứng dụng · Quyền riêng tư · Thoát")
 	}
 	col := uint32(green)
 	symbol := "\ue930"
@@ -258,7 +265,7 @@ func (f *fullWindow) paint() {
 		info = accent
 	}
 	g.text(424, 290, 24, 40, 14, 0, info, 1, "\ue946")
-	g.text(450, 290, 76, 40, 13, 400, info, 0, "Giới thiệu")
+	g.text(450, 290, 76, 40, 13, 400, info, 0, f.tr("Giới thiệu"))
 	if f.menu != nil {
 		f.paintMenu(g)
 	}
@@ -289,8 +296,16 @@ func (f *fullWindow) paintMenu(g panelCanvas) {
 			g.box(x+6, yy+1, 238, 32, 10, accent, accent)
 			c = white
 		}
-		g.text(x+15, yy, 22, 34, 15, 0, c, 1, it.glyph)
-		g.text(x+44, yy, 180, 34, 14, 400, c, 0, it.label)
+		if it.id > languageID && it.id <= languageID+3 {
+			lang := it.id - languageID - 1
+			g.flag(x+17, yy+11, lang)
+			if lang == f.lang {
+				g.text(x+210, yy, 25, 34, 15, 0, c, 1, "\ue73e")
+			}
+		} else {
+			g.text(x+15, yy, 22, 34, 15, 0, c, 1, it.glyph)
+		}
+		g.text(x+44, yy, 180, 34, 14, 400, c, 0, f.tr(it.label))
 		if it.id == 614 {
 			for _, d := range f.view.Drives {
 				if d.Letter == m.letter && d.Auto {
@@ -306,12 +321,12 @@ func (f *fullWindow) paintAbout(g panelCanvas) {
 	g.box(111, 10, 312, 312, 22, white, 0xc6d6eb)
 	g.pic(&f.images.badge, 225, 21, 84, 84)
 	g.text(112, 109, 310, 26, 20, 650, ink, 1, "HND CloudDrive")
-	g.text(112, 137, 310, 22, 14, 400, muted, 1, "Phiên bản "+f.version)
+	g.text(112, 137, 310, 22, 14, 400, muted, 1, f.tr("Phiên bản ")+f.version)
 	b, date, clock := fullBuildLabels(f.version, f.stamp)
-	for i, row := range [][2]string{{"Tác giả", "Hoàng Ngọc Duy"}, {"Build", b}, {"Ngày build", date}, {"Giờ build", clock}} {
-		g.text(135, 169+i*24, 91, 22, 13, 400, muted, 0, row[0])
-		g.text(228, 169+i*24, 171, 22, 13, 600, ink, 2, row[1])
+	for i, row := range [][2]string{{f.tr("Tác giả"), "Hoàng Ngọc Duy"}, {"Build", b}, {f.tr("Ngày build"), date}, {f.tr("Giờ build"), clock}} {
+		g.text(135, 169+i*24, 91, 22, 13, 400, muted, 0, f.tr(row[0]))
+		g.text(228, 169+i*24, 171, 22, 13, 600, ink, 2, f.tr(row[1]))
 	}
 	g.box(211, 272, 112, 34, 17, accent, accent)
-	g.text(211, 272, 112, 34, 14, 600, white, 1, "Đóng")
+	g.text(211, 272, 112, 34, 14, 600, white, 1, f.tr("Đóng"))
 }

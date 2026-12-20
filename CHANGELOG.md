@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.77 - 2026-12-20
+
+- Switch between Vietnamese, English and Simplified Chinese from the Full title bar. The choice is saved per Windows user.
+- Add optional Authenticode signing and timestamp verification for Full and Setup. This preview remains unsigned. Google verification is pending.
+
 ## 0.1.0-dev.76 - 2026-12-20
 
 - Replace the Full account list and button grid with a compact Windows drive panel. Add the HND cloud and disk icon to the application and installer.

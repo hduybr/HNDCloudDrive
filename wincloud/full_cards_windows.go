@@ -127,6 +127,8 @@ func (f *fullWindow) hit(x, y int) int {
 		switch {
 		case x >= 15 && x < 58:
 			return logoID
+		case x >= 193 && x < 293:
+			return languageID
 		case x >= 295 && x < 428:
 			return 603
 		case x >= 438 && x < 474:
@@ -192,17 +194,17 @@ func (f *fullWindow) click(x, y int, right bool) {
 	f.activate(id)
 }
 func (f *fullWindow) detail() {
-	text := f.view.Status
+	text := f.localStatus(f.view.Status)
 	for _, d := range f.view.Drives {
 		if d.Letter == f.selected || f.selected == "" {
-			text += "\r\n\r\n" + d.heading() + "\r\n" + d.Email + "\r\n" + d.Status
+			text += "\r\n\r\n" + d.heading() + "\r\n" + d.Email + "\r\n" + f.localStatus(d.Status)
 			if d.Offline != "" {
-				text += "\r\n" + d.Offline
+				text += "\r\n" + f.localStatus(d.Offline)
 			}
 		}
 	}
-	body := trayUTF(strings.TrimSpace(text) + "\r\n\r\nThay đổi trên ổ trực tuyến sẽ cập nhật Drive, kể cả thao tác xóa. Nhấn biểu tượng HND để thoát ứng dụng.")
-	title := trayUTF("HND CloudDrive · Trạng thái")
+	body := trayUTF(strings.TrimSpace(text) + f.tr("\r\n\r\nThay đổi trên ổ trực tuyến sẽ cập nhật Drive, kể cả thao tác xóa. Nhấn biểu tượng HND để thoát ứng dụng."))
+	title := trayUTF(f.tr("HND CloudDrive · Trạng thái"))
 	trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), 0x40)
 	runtime.KeepAlive(body)
 	runtime.KeepAlive(title)
@@ -239,6 +241,10 @@ func (f *fullWindow) activate(id int) {
 		if d, ok := f.card(id); ok {
 			f.showOptions(d)
 		}
+	case languageID:
+		f.languageMenu()
+	case languageID + 1, languageID + 2, languageID + 3:
+		f.setLanguage(id - languageID - 1)
 	case logoID:
 		f.appMenu()
 	case miniID, closeID:
@@ -301,7 +307,7 @@ func (f *fullWindow) keyboard(k int) {
 			ids = append(ids, menuID+i)
 		}
 	} else {
-		ids = []int{logoID, 603}
+		ids = []int{logoID, languageID, 603}
 		if len(f.view.Drives) == 0 {
 			ids = append(ids, 612)
 		}

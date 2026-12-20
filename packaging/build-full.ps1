@@ -1,6 +1,30 @@
 # Windows x64. Build Full. Only supply a dedicated, distributable Desktop app client.
-param([string]$Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", [string]$PublicDesktopJson = "")
+param([string]$Compiler = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", [string]$PublicDesktopJson = "",
+    [string]$SigningThumbprint = "", [string]$TimestampUrl = "")
 $ErrorActionPreference='Stop'
+$signatureMode='unsigned-preview'
+if ($SigningThumbprint -or $TimestampUrl) {
+    if ($SigningThumbprint -notmatch '^[0-9a-f]{40}$' -or $TimestampUrl -notmatch '^https://\S+$') {
+        throw 'Signing requires the certificate thumbprint and an HTTPS RFC3161 timestamp URL'
+    }
+    $cert=Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object {
+        $_.Thumbprint -eq $SigningThumbprint -and $_.HasPrivateKey -and $_.NotBefore -le (Get-Date) -and $_.NotAfter -gt (Get-Date)
+    }
+    if (!$cert) { throw 'No matching current signing certificate with private key' }
+    $tool=(Get-Command signtool.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $signatureMode='authenticode-sha256'
+}
+function Invoke-HndSignature([string]$File) {
+    if (!$SigningThumbprint) { return }
+    & $tool sign /sha1 $SigningThumbprint /fd SHA256 /tr $TimestampUrl /td SHA256 $File
+    if ($LASTEXITCODE) { throw 'Signing failed' }
+    & $tool verify /pa /all /v $File
+    if ($LASTEXITCODE) { throw 'Signature verification failed' }
+    $sig=Get-AuthenticodeSignature -FilePath $File
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $SigningThumbprint -or !$sig.TimeStamperCertificate) {
+        throw 'Invalid signer or missing timestamp'
+    }
+}
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $changes=git status --porcelain
@@ -81,11 +105,13 @@ try {
     } finally {
         if($temp){ Remove-Item -LiteralPath $temp.FullName -Recurse -Force }
     }
+    Invoke-HndSignature $out
     Copy-Item -LiteralPath (Join-Path (go env GOROOT) 'LICENSE') -Destination dist\GO-LICENSE.txt
     & $Compiler /Q "/DVersion=$version" "/DBuildNo=$build" "/DStamp=$stamp" packaging\full.iss
     if($LASTEXITCODE){throw 'Inno Setup failed'}
+    Invoke-HndSignature "dist\$name"
     $sha=(Get-FileHash "dist\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
     "$sha  $name" | Set-Content -Encoding ascii dist\SHA256SUMS.txt
-    "HND CloudDrive Full $version | $stamp | $(git rev-parse HEAD) | $mode" | Set-Content -Encoding ascii dist\BUILD.txt
+    "HND CloudDrive Full $version | $stamp | $(git rev-parse HEAD) | $mode | $signatureMode" | Set-Content -Encoding ascii dist\BUILD.txt
     Get-Content dist\BUILD.txt,dist\SHA256SUMS.txt
 } finally {Pop-Location}
