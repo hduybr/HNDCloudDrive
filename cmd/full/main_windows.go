@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.84"
+const Version = "0.1.0-dev.85"
 
 var BuildStamp = "unstamped"
 
@@ -120,6 +120,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	if len(accounts) == 0 && result.Status == "" {
 		result.Status = "Chọn Google Drive hoặc Microsoft OneDrive để đăng nhập."
 	}
+	if action.Command == 1 {
+		c.startAccounts(ctx, accounts, connect)
+	}
 	for _, a := range accounts {
 		l := a.Letter
 		m := c.mounts[l]
@@ -148,7 +151,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			}
 		}
 		again, pending := c.retry[l]
-		if m == nil && (cmd == 605 || action.Command == 1 || pending && time.Now().After(again)) {
+		if m == nil && (cmd == 605 || pending && time.Now().After(again)) {
 			delete(c.retry, l)
 			m, c.notes[l] = connect(ctx, a)
 			if m != nil {
@@ -204,7 +207,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			card.Status = "Đang đồng bộ ngoại tuyến…"
 		}
 		if ready {
-			card.Quota = c.accountQuota(a)
+			card.Quota = c.mountedQuota(a, m)
 		}
 		result.Drives = append(result.Drives, card)
 	}

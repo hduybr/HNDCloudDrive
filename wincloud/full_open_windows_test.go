@@ -51,3 +51,24 @@ func TestFullOpenDuringLogin(t *testing.T) {
 		t.Fatal("closed session")
 	}
 }
+
+func TestReadinessCadence(t *testing.T) {
+	now := time.Now()
+	f := fullWindow{}
+	v := FullView{Drives: []FullDrive{{Mounted: true, MountDone: make(chan struct{})}}}
+	f.scheduleRefresh(v, now)
+	if f.next.Sub(now) > 250*time.Millisecond {
+		t.Fatal("slow initial check")
+	}
+	f.view = v
+	now = now.Add(6 * time.Second)
+	f.scheduleRefresh(v, now)
+	if f.next.Sub(now) != 3*time.Second {
+		t.Fatal("unbounded polling")
+	}
+	v.Drives[0].Ready = true
+	f.scheduleRefresh(v, now)
+	if f.next.Sub(now) != 3*time.Second {
+		t.Fatal("ready drive")
+	}
+}

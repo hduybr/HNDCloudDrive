@@ -39,6 +39,8 @@ type FullView struct {
 	Exit          bool
 }
 type fullWindow struct {
+	fastUntil time.Time
+
 	shellKey                           string
 	opening                            map[string]time.Time
 	waiting                            map[string]openWait
@@ -170,7 +172,7 @@ func (f *fullWindow) tick() {
 		}
 	case v := <-f.result:
 		f.busy = false
-		f.next = time.Now().Add(3 * time.Second)
+		f.scheduleRefresh(v, time.Now())
 		if v.Exit {
 			trayUser.NewProc("DestroyWindow").Call(f.h)
 			return
@@ -408,4 +410,30 @@ func (f *fullWindow) shareMenu(names []string) int {
 	}
 	id, _, _ := trayUser.NewProc("TrackPopupMenu").Call(menu, 0x180, uintptr(bounds.left+90), uintptr(bounds.top+100), 0, f.h, 0)
 	return int(id)
+}
+
+// Poll locally while a new mount starts. Stop the fast loop even if a
+// broken driver never becomes ready. Ready drives retain normal cadence.
+func (f *fullWindow) scheduleRefresh(v FullView, now time.Time) {
+	f.next = now.Add(3 * time.Second)
+	waiting := false
+	for _, d := range v.Drives {
+		if !d.Mounted || d.Ready || d.MountDone == nil {
+			continue
+		}
+		waiting = true
+		fresh := true
+		for _, old := range f.view.Drives {
+			if old.MountDone == d.MountDone {
+				fresh = false
+				break
+			}
+		}
+		if fresh {
+			f.fastUntil = now.Add(5 * time.Second)
+		}
+	}
+	if waiting && now.Before(f.fastUntil) {
+		f.next = now.Add(200 * time.Millisecond)
+	}
 }

@@ -75,3 +75,15 @@ func readQuota(a *auth.FullAccount) wincloud.FullQuota {
 	}
 	return out
 }
+
+// Reuse the authenticated drive response exactly once per mount.
+func (c *controller) mountedQuota(a *auth.FullAccount, m *mount) wincloud.FullQuota {
+	if m.initialQuota.Known && a.IsOneDrive() && m.account.MSDrive == a.MSDrive {
+		if c.quotas == nil {
+			c.quotas = make(map[string]*quotaPoll)
+		}
+		c.quotas[a.Key()] = &quotaPoll{value: m.initialQuota, due: time.Now().Add(5 * time.Minute)}
+		m.initialQuota = wincloud.FullQuota{}
+	}
+	return c.accountQuota(a)
+}

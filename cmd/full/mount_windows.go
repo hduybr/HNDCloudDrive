@@ -31,6 +31,8 @@ const engineHash = "a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad
 var errMount = errors.New("drive not ready")
 
 type mount struct {
+	initialQuota wincloud.FullQuota
+
 	iconMu         sync.Mutex
 	removeIcon     func()
 	ended          bool
@@ -241,7 +243,14 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 	if occupied(a.Letter) {
 		return nil, "Ổ " + a.Letter + ": đang bận. Đóng ứng dụng đang dùng ổ rồi kết nối lại."
 	}
-	if e := refreshAccount(ctx, a); e != nil {
+	var info oneDriveInfo
+	var e error
+	if a.IsOneDrive() {
+		info, e = checkOne(ctx, a)
+	} else {
+		e = a.Refresh(ctx)
+	}
+	if e != nil {
 		if errors.Is(e, auth.ErrReauthorize) {
 			return nil, "Cần đăng nhập lại đúng tài khoản."
 		}
@@ -250,6 +259,9 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 	m, e := startMount(a, nil)
 	if e != nil {
 		return nil, "Không khởi động được ổ. Kiểm tra WinFsp và bộ cài."
+	}
+	if info.Quota.Total > 0 {
+		m.initialQuota = wincloud.FullQuota{Known: true, Used: info.Quota.Used, Limit: info.Quota.Total}
 	}
 	return m, fmt.Sprintf("Đang gắn ổ %s: …", a.Letter)
 }
