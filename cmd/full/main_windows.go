@@ -14,11 +14,12 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.73"
+const Version = "0.1.0-dev.74"
 
 var BuildStamp = "unstamped"
 
 type controller struct {
+	auto        map[string]*autoSchedule
 	shares      map[string]shareView
 	choices     []sharedRoot
 	choiceOwner string
@@ -46,6 +47,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	ctx := context.Background()
 	var result wincloud.FullView
 	if c.shares == nil {
+		c.auto = map[string]*autoSchedule{}
 		c.shares = map[string]shareView{}
 		c.jobs = map[string]chan error{}
 		c.results = map[string]string{}
@@ -156,9 +158,12 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		} else if cmd == 604 {
 			result.Status = "Chọn Kết nối lại để gắn ổ."
 		}
-		offline := c.offline(ctx, a, cmd, m)
+		offline := c.offline(ctx, a, cmd, m, action.Command == 0)
 		if offline != "" && l == action.Letter && result.Status == "" {
 			result.Status = offline
+		}
+		if s := c.auto[a.Key()]; s != nil && s.enabled {
+			label = "Tự động · " + label
 		}
 		if c.jobs[l] != nil {
 			label += " · Đang đồng bộ ngoại tuyến"

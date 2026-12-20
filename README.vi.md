@@ -2,14 +2,14 @@
 
 [English](README.md) · [Kiến trúc](docs/design.md) · [Kết quả thử nghiệm](docs/validation.md)
 
-## [Tải HND CloudDrive Full dev.73 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.73/HNDCloudDrive-Full-0.1.0-dev.73-win-x64-Setup.exe)
+## [Tải HND CloudDrive Full dev.74 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.74/HNDCloudDrive-Full-0.1.0-dev.74-win-x64-Setup.exe)
 
-**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.73) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.73/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
+**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.74) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.74/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
 
-- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Đăng nhập Google** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.73 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
-- My Drive dùng ổ Z:. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
+- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Đăng nhập Google** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.74 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
+- My Drive ưu tiên ổ Z: và chọn chữ cái trống tiếp theo nếu Z: đang bận khi thêm tài khoản. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
 - **Xóa hoặc sửa tệp trong ổ sẽ thay đổi dữ liệu thật trên Drive.** Thử trên bản sao và giữ bản sao lưu riêng. Nút × thu nhỏ ứng dụng. Đóng các tệp đang sửa, chờ tải lên xong rồi chọn **Thoát ứng dụng** trước khi cập nhật. Workspace và Viewer là các bản riêng.
-- **Mục dùng chung…** gắn ổ chỉ đọc trong phiên hiện tại. **Đồng bộ ngoại tuyến…** tạo bản sao riêng của tệp thông thường trong My Drive. Bấm lại khi có mạng để đồng bộ hai chiều. Đọc [quy tắc xử lý xung đột và xóa](docs/full.md) trước khi dùng. [Quyền riêng tư](https://hduybr.github.io/HNDCloudDrive/privacy.html).
+- **Mục dùng chung…** gắn ổ chỉ đọc trong phiên hiện tại. **Đồng bộ ngoại tuyến…** tạo bản sao riêng của tệp thông thường trong My Drive. Sau lần sao chép đầu tiên, chọn **Tự đồng bộ…** rồi **Có** để đồng bộ hai chiều mỗi 5 phút khi đang gắn ổ, hoặc tiếp tục bấm đồng bộ thủ công. Đọc [quy tắc xử lý xung đột và xóa](docs/full.md) trước khi dùng. [Quyền riêng tư](https://hduybr.github.io/HNDCloudDrive/privacy.html).
 
 ## [Tải Workspace dev.69 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.69/HNDCloudDrive-Workspace-0.1.0-dev.69-win-x64-Setup.exe)
 

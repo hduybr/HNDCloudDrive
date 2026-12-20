@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"golang.org/x/sys/windows"
 	"hnd/clouddrive/auth"
@@ -132,6 +133,13 @@ func bisyncArgs(remote, dir, state, backup string, initial bool) []string {
 }
 
 func runOffline(engine string, env []string, remote, base string) error {
+	return reconcile(engine, env, remote, base, false)
+}
+
+func reconcile(engine string, env []string, remote, base string, automatic bool) error {
+	if automatic && !readyPair(base) {
+		return errUnsafe
+	}
 	if validTree(base) != nil {
 		return errUnsafe
 	}
@@ -143,12 +151,11 @@ func runOffline(engine string, env []string, remote, base string) error {
 	if e != nil && !first {
 		return e
 	}
-	if !first {
-		for _, p := range []string{dir, state} {
-			if f, e := os.Stat(p); e != nil || !f.IsDir() {
-				return errUnsafe
-			}
-		}
+	if !first && !readyPair(base) {
+		return errUnsafe
+	}
+	if first && automatic {
+		return errUnsafe
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -223,6 +230,14 @@ func runOffline(engine string, env []string, remote, base string) error {
 			return errUnsafe
 		}
 	}
+	if automatic {
+		if !readyPair(base) {
+			return errUnsafe
+		}
+		if e := quietTree(dir, time.Now()); e != nil {
+			return e
+		}
+	}
 	backup, e := os.MkdirTemp(base, "history-")
 	if e != nil {
 		return e
@@ -237,15 +252,31 @@ func runOffline(engine string, env []string, remote, base string) error {
 	return nil
 }
 
-func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, m *mount) string {
+func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, m *mount, tick bool) string {
 	l := a.Letter
+	key := a.Key()
+	s := c.auto[key]
+	if s == nil {
+		s = &autoSchedule{due: time.Now().Add(time.Minute)}
+		c.auto[key] = s
+		if root, e := os.UserCacheDir(); e == nil && filepath.IsAbs(root) {
+			base := filepath.Join(root, "HNDCloudDrive-Full", "offline", key)
+			if safeLocal(base) && safeLocal(filepath.Dir(base)) && safeLocal(filepath.Dir(filepath.Dir(base))) {
+				s.enabled = autoEnabled(base, key)
+			}
+		}
+	}
 	if ch := c.jobs[l]; ch != nil {
 		select {
 		case e := <-ch:
 			delete(c.jobs, l)
+			s.due = time.Now().Add(autoInterval)
 			switch e {
 			case nil:
 				c.results[l] = "Đã đồng bộ ngoại tuyến. Xem các tệp .conflict nếu hai bên cùng sửa."
+			case errEditing:
+				s.due = time.Now().Add(time.Minute)
+				c.results[l] = "Tệp đang mở hoặc vừa sửa. Sẽ kiểm tra lại sau một phút."
 			case errDisk:
 				c.results[l] = "Thiếu chỗ trống cho bản ngoại tuyến."
 			case errUnsafe:
@@ -257,12 +288,37 @@ func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, 
 			return "Đang đồng bộ ngoại tuyến… Hãy chờ trước khi sửa tệp hoặc thoát."
 		}
 	}
-	if cmd != 610 && cmd != 611 {
+	automatic := tick && cmd == 0 && s.canStart(time.Now(), len(c.jobs) == 0, m != nil)
+	if !automatic && cmd != 610 && cmd != 611 && cmd != 614 && cmd != 615 {
 		return c.results[l]
+	}
+	if automatic {
+		s.due = time.Now().Add(time.Minute)
 	}
 	base, e := offlineBase(a)
 	if e != nil {
 		return "Không mở được vùng ngoại tuyến."
+	}
+	if cmd == 614 || cmd == 615 {
+		on := cmd == 614
+		if e := setAuto(base, key, on); e != nil {
+			if e == errUnsafe {
+				return "Hãy hoàn tất Đồng bộ ngoại tuyến trước khi bật tự động."
+			}
+			return "Không lưu được tùy chọn tự đồng bộ."
+		}
+		s.enabled = on
+		s.due = time.Now().Add(autoInterval)
+		c.results[l] = "Đã tắt tự đồng bộ cho ổ " + l + ":."
+		if on {
+			c.results[l] = "Đã bật tự đồng bộ mỗi 5 phút cho ổ " + l + ": khi ứng dụng đang chạy."
+		}
+		return c.results[l]
+	}
+	if automatic && (!autoEnabled(base, key) || !readyPair(base)) {
+		s.enabled = false
+		c.results[l] = "Đã tạm dừng tự đồng bộ. Kiểm tra bản ngoại tuyến và bật lại."
+		return c.results[l]
 	}
 	if cmd == 611 {
 		path := filepath.Join(base, "My Drive")
@@ -277,8 +333,8 @@ func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, 
 	if m == nil {
 		return "Kết nối ổ trước khi đồng bộ."
 	}
-	s, e := m.stats()
-	if e != nil || s.busy() {
+	stats, e := m.stats()
+	if e != nil || stats.busy() || !occupied(l) {
 		return "Chờ ổ trực tuyến tải lên xong."
 	}
 	if a.Refresh(ctx) != nil {
@@ -294,6 +350,6 @@ func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, 
 	}
 	ch := make(chan error, 1)
 	c.jobs[l] = ch
-	go func() { ch <- runOffline(engine, env, "hnd:", base) }()
+	go func() { ch <- reconcile(engine, env, "hnd:", base, automatic) }()
 	return "Đang đồng bộ ngoại tuyến… Hãy chờ trước khi sửa tệp hoặc thoát."
 }

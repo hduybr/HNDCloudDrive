@@ -27,6 +27,7 @@ try {
     Copy-Item "$path\rclone-v1.76.1-windows-amd64\rclone.exe" dist\rclone.exe -Force
     Copy-Item "$path\rclone-v1.76.1-windows-amd64\README.txt" dist\rclone-README.txt -Force
     if((Get-FileHash dist\rclone.exe).Hash -ne 'a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad80c7'){throw 'Wrong engine'}
+    $env:HND_TEST_RCLONE=(Resolve-Path dist\rclone.exe).Path
     go test -count=1 ./auth ./cmd/full
     if($LASTEXITCODE){throw 'Full tests failed'}
     go test -count=1 -run '^Test(Full|Workspace|Viewer)' ./wincloud
@@ -77,6 +78,6 @@ try {
     if($LASTEXITCODE){throw 'Inno Setup failed'}
     $sha=(Get-FileHash "dist\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
     "$sha  $name" | Set-Content -Encoding ascii dist\SHA256SUMS.txt
-    "HND CloudDrive Full $version | $stamp | $(git rev-parse HEAD)" | Set-Content -Encoding ascii dist\BUILD.txt
+    "HND CloudDrive Full $version | $stamp | $(git rev-parse HEAD) | $mode" | Set-Content -Encoding ascii dist\BUILD.txt
     Get-Content dist\BUILD.txt,dist\SHA256SUMS.txt
 } finally {Pop-Location}

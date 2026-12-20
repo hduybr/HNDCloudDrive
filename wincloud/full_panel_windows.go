@@ -77,6 +77,25 @@ func (f *fullWindow) start(id int) {
 			return
 		}
 	}
+	if id == 614 {
+		if act.Letter == "" {
+			return
+		}
+		msg, title := trayUTF("Tự đồng bộ thư mục ngoại tuyến của ổ "+act.Letter+": mỗi 5 phút khi ứng dụng đang chạy? Tệp mới và thay đổi được tải lên Drive và tải về máy. Có thể tốn băng thông. Đóng tệp khi sửa xong.\r\n\r\nChọn Có (Yes) để bật, Không (No) để tắt hoặc Hủy (Cancel) để giữ nguyên."), trayUTF("Tự đồng bộ hai chiều · "+act.Letter+":")
+		f.busy = true
+		choice, _, _ := trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x233)
+		runtime.KeepAlive(msg)
+		runtime.KeepAlive(title)
+		f.busy = false
+		switch choice {
+		case 6:
+			act.Command = 614
+		case 7:
+			act.Command = 615
+		default:
+			return
+		}
+	}
 	if id == 607 {
 		viewText(f.controls[602], "Đang kiểm tra hàng đợi trước khi thoát…")
 	}
@@ -129,7 +148,7 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case 0x111:
 			id := int(w & 65535)
 			if l != 0 && l == f.controls[id] {
-				if id >= 603 && id <= 612 && id != 608 && w>>16 == 0 {
+				if (id >= 603 && id <= 612 && id != 608 || id == 614) && w>>16 == 0 {
 					f.start(id)
 				}
 				if id == 601 && w>>16 == 2 {
@@ -199,8 +218,9 @@ func RunFullPanel(title string, integrated bool, run func(FullAction) FullView) 
 		{606, "BUTTON", "Ngắt ổ", 444, 208, 112, 35, 0x10000},
 		{607, "BUTTON", "Thoát ứng dụng", 565, 208, 129, 35, 0x10000},
 		{609, "BUTTON", "Mục dùng chung…", 18, 254, 170, 35, 0x10000},
-		{610, "BUTTON", "Đồng bộ ngoại tuyến…", 198, 254, 222, 35, 0x10000},
-		{611, "BUTTON", "Mở thư mục ngoại tuyến", 430, 254, 264, 35, 0x10000},
+		{610, "BUTTON", "Đồng bộ ngoại tuyến…", 198, 254, 172, 35, 0x10000},
+		{611, "BUTTON", "Mở thư mục ngoại tuyến", 380, 254, 177, 35, 0x10000},
+		{614, "BUTTON", "Tự đồng bộ…", 566, 254, 128, 35, 0x10000},
 		{612, "BUTTON", "Quyền riêng tư", 18, 368, 145, 32, 0x10000},
 		{613, "STATIC", "Kết nối trực tiếp với Google. Phiên và bộ đệm lưu trên máy này.\r\nChỉ cấp quyền cho ứng dụng bạn tin cậy.", 178, 366, 516, 43, 0},
 		{608, "STATIC", "Thay đổi trong ổ đĩa sẽ cập nhật Google Drive, kể cả thao tác xóa. Nút × thu nhỏ cửa sổ.\r\nĐóng tệp đang sửa trước khi ngắt ổ. Dùng nút Thoát ứng dụng để dừng các ổ đĩa.", 18, 307, 678, 55, 0},

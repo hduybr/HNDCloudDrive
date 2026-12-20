@@ -204,17 +204,24 @@ func AuthorizeFull(ctx context.Context, path string, open func(string) error) (*
 		if e != nil {
 			return e
 		}
-		for _, ch := range "ZYXWVUTSRQPONMLKJIHGFE" {
-			if !used[string(ch)] && (ch == 'Z' || mask&(1<<uint(ch-'A')) == 0) {
-				a.Letter = string(ch)
-				added = a
-				return a.persist(false)
-			}
+		a.Letter = freeFullLetter(used, mask)
+		if a.Letter == "" {
+			return ErrFullAccount
 		}
-		return ErrFullAccount
+		added = a
+		return a.persist(false)
 	})
 	if e != nil {
 		return nil, e
 	}
 	return added, nil
+}
+
+func freeFullLetter(used map[string]bool, mask uint32) string {
+	for _, ch := range "ZYXWVUTSRQPONMLKJIHGFE" {
+		if !used[string(ch)] && mask&(1<<uint(ch-'A')) == 0 {
+			return string(ch)
+		}
+	}
+	return ""
 }

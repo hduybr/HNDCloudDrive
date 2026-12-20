@@ -38,3 +38,10 @@ func TestFullAccountIsolation(t *testing.T) {
 		t.Fatal("swapped identity loaded")
 	}
 }
+
+func TestFullNewLetterSkipsOccupiedZ(t *testing.T) {
+	saved := map[string]bool{"Y": true}
+	if freeFullLetter(saved, 0) != "Z" || freeFullLetter(saved, 1<<25) != "X" || freeFullLetter(saved, ^uint32(0)) != "" {
+		t.Fatal("letter collision")
+	}
+}

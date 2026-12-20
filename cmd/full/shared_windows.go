@@ -172,7 +172,7 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 					continue
 				}
 				v.Status = "Ổ đang bận."
-			case 605, 609, 610, 611:
+			case 605, 609, 610, 611, 614, 615:
 				v.Status = "Hãy chọn dòng My Drive của tài khoản."
 			}
 		}

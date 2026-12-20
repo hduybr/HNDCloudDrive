@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.74 - 2026-12-20
+
+- Add optional five-minute background reconciliation after a successful manual offline copy. Remember the setting per account, wait for pending uploads, defer recent saves and open writers, and keep the first copy manual.
+- Skip occupied drive letters on first authorization, including Z:. Existing accounts keep their assigned letters.
+- Exercise the pinned rclone engine on temporary local trees, including Vietnamese paths, simultaneous edits and deletion on either side. Set HND_TEST_RCLONE to the verified rclone.exe path to run this test.
+
 ## 0.1.0-dev.73 - 2026-12-20
 
 - Integrate a dedicated public Google Desktop OAuth client into the official Windows installer at build time. Start browser sign-in without a JSON chooser, preserve existing profiles and add privacy information in the app. Google approval for broad use is pending.
