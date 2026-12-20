@@ -14,11 +14,13 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.83"
+const Version = "0.1.0-dev.84"
 
 var BuildStamp = "unstamped"
 
 type controller struct {
+	pendingMS *pendingMSLogin
+
 	quotas      map[string]*quotaPoll
 	auto        map[string]*autoSchedule
 	shares      map[string]shareView
@@ -76,11 +78,18 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			result.Status = "Không mở được chính sách quyền riêng tư."
 		}
 	}
+	if action.Command == 0 && c.pendingMS != nil && len(c.jobs) == 0 {
+		action.Command = 616
+	}
 	if action.Command == 603 || action.Command == 616 {
 		var a *auth.FullAccount
 		var e error
 		if action.Command == 616 {
-			a, e = c.authorizeOneDrive(ctx)
+			if c.pendingMS != nil {
+				a, e = c.resumeMS(ctx)
+			} else {
+				a, e = c.authorizeOneDrive(ctx)
+			}
 		} else {
 			a, e = auth.AuthorizeFull(ctx, action.Path, browser)
 		}
@@ -90,7 +99,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			action = wincloud.FullAction{}
 		} else if e != nil {
 			result.Status = "Chưa kết nối được. Hãy kiểm tra mạng và quyền Drive. Nếu Google chặn ứng dụng, hãy dừng và kiểm tra bản phát hành."
-			if e == errMSLimited {
+			if e == errMSWaiting {
+				result.Status = "OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại."
+			} else if e == errMSLimited {
 				result.Status = "Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau."
 			} else if action.Command == 616 {
 				result.Status = "Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft."

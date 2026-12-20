@@ -60,6 +60,7 @@ var translations = map[string][2]string{
 	"Đồng bộ ổ ": {"Sync drive ", "同步驱动器 "},
 	"Chọn Google Drive hoặc Microsoft OneDrive để đăng nhập.":                   {"Select Google Drive or Microsoft OneDrive to sign in.", "请选择 Google Drive 或 Microsoft OneDrive 登录。"},
 	"Hãy đăng nhập Microsoft và cấp quyền cho rclone.":                          {"Sign in to Microsoft and review rclone permissions.", "请登录 Microsoft 并查看 rclone 权限。"},
+	"OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại.":                      {"Waiting for Microsoft. OneDrive will retry automatically.", "正在等待微软响应。OneDrive 将自动重试。"},
 	"Microsoft đang giới hạn yêu cầu. Hãy thử thêm OneDrive sau.":               {"Microsoft is limiting requests. Try adding OneDrive later.", "微软正在限制请求。请稍后再尝试添加 OneDrive。"},
 	"Không kết nối được OneDrive. Kiểm tra mạng, tài khoản và quyền Microsoft.": {"Check your connection and Microsoft account permissions.", "请检查网络和 Microsoft 账号权限。"},
 	"Ngôn ngữ":                 {"Language", "语言"},

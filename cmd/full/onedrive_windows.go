@@ -168,22 +168,74 @@ func (c *controller) authorizeOneDrive(ctx context.Context) (*auth.FullAccount, 
 	if e != nil {
 		return nil, e
 	}
-	var profile struct{ Mail, UserPrincipalName string }
-	if e = graphRead(ctx, t, "?$select=mail,userPrincipalName", &profile); e != nil {
-		return nil, e
+	c.pendingMS = &pendingMSLogin{token: t, until: time.Now().Add(time.Hour)}
+	return c.resumeMS(ctx)
+}
+
+var errMSWaiting = errors.New("waiting for OneDrive")
+
+type pendingMSLogin struct {
+	token      *oauth2.Token
+	email      string
+	due, until time.Time
+	attempts   int
+}
+
+// The controller serializes login, retries and account storage. No token is
+// persisted before Graph verifies the drive. Never sleep on the UI worker.
+func (c *controller) resumeMS(ctx context.Context) (*auth.FullAccount, error) {
+	p := c.pendingMS
+	if p == nil {
+		return nil, errMount
 	}
-	email := profile.Mail
-	if email == "" {
-		email = profile.UserPrincipalName
+	if !p.token.Valid() || !time.Now().Before(p.until) {
+		c.pendingMS = nil
+		return nil, auth.ErrReauthorize
 	}
-	d, e := msInfo(ctx, t)
+	if time.Now().Before(p.due) {
+		return nil, errMSWaiting
+	}
+	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	var delay time.Duration
+	var e error
+	if p.email == "" {
+		var profile struct{ Mail, UserPrincipalName string }
+		e = graphOnce(ctx, p.token, "?$select=mail,userPrincipalName", &profile, p.attempts, &delay)
+		if e == nil {
+			p.email = profile.Mail
+			if p.email == "" {
+				p.email = profile.UserPrincipalName
+			}
+			if !strings.Contains(p.email, "@") {
+				c.pendingMS = nil
+				return nil, errMount
+			}
+			p.attempts = 0
+		}
+	}
+	var d oneDriveInfo
+	if e == nil {
+		e = graphOnce(ctx, p.token, "/drive?$select=id,driveType,quota", &d, p.attempts, &delay)
+	}
+	if e == errMSLimited {
+		p.due = time.Now().Add(max(delay, 5*time.Second))
+		p.attempts++
+		if p.due.Before(p.until) && (p.token.Expiry.IsZero() || p.due.Before(p.token.Expiry)) {
+			return nil, errMSWaiting
+		}
+	}
+	c.pendingMS = nil
 	if e != nil {
 		return nil, e
+	}
+	if d.ID == "" || (d.DriveType != "personal" && d.DriveType != "business") {
+		return nil, errMount
 	}
 	if old := c.activeOneDrive(d.ID); old != nil {
 		return old, errOneMounted
 	}
-	return auth.SaveOneDrive(d.ID, d.DriveType, email, t, nil)
+	return auth.SaveOneDrive(d.ID, d.DriveType, p.email, p.token, nil)
 }
 
 // Give rclone an encrypted, short-lived configuration to persist its own

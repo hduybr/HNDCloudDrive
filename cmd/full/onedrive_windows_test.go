@@ -140,3 +140,44 @@ func TestMSRetryAfter(t *testing.T) {
 		t.Fatal("deadline")
 	}
 }
+
+func TestMSPendingLogin(t *testing.T) {
+	orig := http.DefaultTransport
+	defer func() { http.DefaultTransport = orig }()
+	a := testMS()
+	a.Letter = "X"
+	p := &pendingMSLogin{token: a.Token, until: time.Now().Add(time.Hour)}
+	c := controller{pendingMS: p, mounts: map[string]*mount{"X": {account: a, done: make(chan struct{})}}}
+	calls := 0
+	http.DefaultTransport = mockDriveRead(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if r.Header.Get("Authorization") != "Bearer synthetic-token" {
+			t.Fatal("token changed")
+		}
+		if calls == 2 || calls == 3 {
+			return &http.Response{StatusCode: 429, Header: http.Header{"Retry-After": {"300"}}, Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
+		body := `{"mail":"test@example.invalid"}`
+		if calls > 1 {
+			body = `{"id":"sample-id","driveType":"personal"}`
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	for i := 2; i <= 3; i++ {
+		if _, e := c.resumeMS(context.Background()); e != errMSWaiting || time.Until(p.due) < 299*time.Second {
+			t.Fatal("not deferred")
+		}
+		if _, e := c.resumeMS(context.Background()); e != errMSWaiting || calls != i {
+			t.Fatal("early request")
+		}
+		p.due = time.Time{}
+	}
+	if old, e := c.resumeMS(context.Background()); e != errOneMounted || old != a || c.pendingMS != nil || calls != 4 {
+		t.Fatal("duplicate")
+	}
+	c.pendingMS = p
+	p.until = time.Now().Add(-time.Minute)
+	if _, e := c.resumeMS(context.Background()); e == nil || c.pendingMS != nil || calls != 4 {
+		t.Fatal("stale session")
+	}
+}
