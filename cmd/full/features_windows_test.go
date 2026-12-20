@@ -60,3 +60,16 @@ func TestFullSharePagination(t *testing.T) {
 		t.Fatal("empty id treated as shared-with-me")
 	}
 }
+
+func TestFullOfflineNames(t *testing.T) {
+	for _, s := range []string{"CON", "con.TXT", "Nul.tar.gz", "LPT¹.x", "Com9.a", "PrN .dat", "a\\b", "a\x01", "aux", "CONOUT$", "lpt³", "COM²", ".", "..", ""} {
+		if !invalidComponent(s) {
+			t.Errorf("unsafe name %q", s)
+		}
+	}
+	for _, s := range []string{"content.txt", "COM10", "Auxiliary", "Hồ sơ 1", ".gitignore", "LPT9a", "a.b.c"} {
+		if invalidComponent(s) {
+			t.Errorf("valid name rejected %q", s)
+		}
+	}
+}

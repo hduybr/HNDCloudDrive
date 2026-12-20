@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.72 - 2026-12-20
+
+- Reject Windows reserved names consistently before offline reconciliation, including device names with extensions, superscript digits and control characters. The previous check behaved differently on Windows 10 and Windows Server. Use this build instead of dev.71.
+
 ## 0.1.0-dev.71 - 2026-12-20
 
 - Retry transient OAuth errors without asking for Google consent. Refresh an early-rejected access token once and verify account identity before persistence.

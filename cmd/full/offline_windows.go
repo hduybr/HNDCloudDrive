@@ -48,11 +48,37 @@ func offlineBase(a *auth.FullAccount) (string, error) {
 
 func validTree(root string) error {
 	return filepath.WalkDir(root, func(path string, d fs.DirEntry, e error) error {
-		if e != nil || !safeLocal(path) || !(d.Type().IsRegular() || d.IsDir()) {
+		if e != nil || invalidComponent(d.Name()) || !safeLocal(path) || !(d.Type().IsRegular() || d.IsDir()) {
 			return errUnsafe
 		}
 		return nil
 	})
+}
+
+// filepath.IsLocal may delegate DOS device names with extensions to
+// different Windows versions. Keep one conservative policy on all hosts.
+func invalidComponent(name string) bool {
+	if name == "" || strings.TrimRight(name, ". ") != name || strings.ContainsAny(name, "<>:\"/\\|?*") {
+		return true
+	}
+	for _, ch := range name {
+		if ch < 32 {
+			return true
+		}
+	}
+	stem, _, _ := strings.Cut(name, ".")
+	stem = strings.ToUpper(strings.TrimRight(stem, " "))
+	switch stem {
+	case "CON", "NUL", "PRN", "AUX", "CONIN$", "CONOUT$":
+		return true
+	}
+	if strings.HasPrefix(stem, "COM") || strings.HasPrefix(stem, "LPT") {
+		switch stem[3:] {
+		case "1", "2", "3", "4", "5", "6", "7", "8", "9", "¹", "²", "³":
+			return true
+		}
+	}
+	return false
 }
 
 func planSize(r io.Reader, free uint64) error {
@@ -76,7 +102,7 @@ func planSize(r io.Reader, free uint64) error {
 			return errUnsafe
 		}
 		for _, part := range strings.Split(f.Path, "/") {
-			if strings.TrimRight(part, ". ") != part || strings.ContainsAny(part, "<>:\"|?*") {
+			if invalidComponent(part) {
 				return errUnsafe
 			}
 		}
