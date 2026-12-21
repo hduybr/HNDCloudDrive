@@ -1,5 +1,19 @@
 # Validation record · 2026-12-21
 
+## Full preview · [dev.96](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.96)
+
+[Windows release source](https://github.com/hduybr/HNDCloudDrive/commit/92fa215fa9f54b02c007c0c833cfe6e89203c788) includes localized language names, text rendering changes and update notifications. Full dev.95 was tested locally. Older installations need one manual upgrade to receive the built-in checker.
+
+| Check | Evidence | Limits |
+| --- | --- | --- |
+| Regression | Go vet and module verification passed. With HND_TEST_RCLONE configured, 541 test results passed and none failed. The opt-in WinFsp comparison passed separately. | The process-owner probe skips its standalone invocation and runs as a child. |
+| Rendering and alerts | The five language menus and update actions passed tests. A synthetic GDI frame exercised 100%, 125% and 150% mapping. Windows created the badged icon. | This does not cover every display or guarantee notification delivery under Windows Focus settings. |
+| Update safety | Tests rejected modified, oversized, truncated and mismatched downloads. Simulated sync, sign-in, in-use files, active uploads and missing statistics all blocked the update exit. | Checksums verify integrity against GitHub. The installer has no Authenticode signature. |
+| Installed build | Setup upgraded dev.95 on Windows x64. The running binary matched the local build and four mounted volumes returned. | No system restart or account-wide sync was requested. |
+| Public download | The release list initially lagged publication. A subsequent check using a simulated dev.95 version found dev.96. The updater downloaded and checked the public installer, confirmed its Internet zone and write lock, then discarded the test copy. A dev.96 check offered no update. BUILD.txt and SHA256SUMS.txt matched the local files. | The post-publication check stopped before launching Setup. The interactive installer handoff to a future release has not been tested end to end. |
+
+To repeat the local update tests from Windows x64, run `go test -count=1 ./internal/previewupdate ./wincloud ./cmd/full -run 'Test(PreviewChannel|Update|LocalizedPanelFrame|ExitPreflight)'`. These tests use synthetic data. The live public download was a separate release check.
+
 ## Full preview · [dev.94](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.94)
 
 On Windows x64, Go vet and module verification passed. With HND_TEST_RCLONE set to the pinned rclone 1.76.1 executable, the regression run passed 522 tests across 13 packages with zero failures. The owner probe runs as a child process. The opt-in WinFsp comparison ran separately and passed. [Release source](https://github.com/hduybr/HNDCloudDrive/commit/4397ffe08a710e1e27c1fa9139e8cc69e9d43920).
