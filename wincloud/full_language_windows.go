@@ -13,6 +13,13 @@ const languageID = 760
 const localeKey = `Software\HNDCloudDrive\Full`
 
 var languages = [5]string{"Việt Nam", "English", "简体中文", "日本語", "한국어"}
+var languageNames = [5][5]string{
+	{"Tiếng Việt", "Tiếng Anh", "Tiếng Trung giản thể", "Tiếng Nhật", "Tiếng Hàn"},
+	{"Vietnamese", "English", "Simplified Chinese", "Japanese", "Korean"},
+	{"越南语", "英语", "简体中文", "日语", "韩语"},
+	{"ベトナム語", "英語", "簡体字中国語", "日本語", "韓国語"},
+	{"베트남어", "영어", "중국어 간체", "일본어", "한국어"},
+}
 var tags = [5]string{"vi-VN", "en-US", "zh-CN", "ja-JP", "ko-KR"}
 
 func savedLanguage() int {
@@ -46,7 +53,7 @@ func (f *fullWindow) setLanguage(i int) {
 }
 func (f *fullWindow) languageMenu() {
 	m := &panelMenu{title: f.tr("Ngôn ngữ"), x: 180, y: 52}
-	for i, name := range languages {
+	for i, name := range languageNames[f.lang] {
 		m.entries = append(m.entries, panelItem{name, "", languageID + 1 + i})
 	}
 	f.menu = m
@@ -264,11 +271,11 @@ func (g panelCanvas) flag(x, y, index int) {
 		brush, _, _ := panelGDI.NewProc("CreateSolidBrush").Call(panelColor(0xffe234))
 		pen, _, _ := panelGDI.NewProc("GetStockObject").Call(8)
 		sel := panelGDI.NewProc("SelectObject")
-		old, _, _ := sel.Call(uintptr(g), brush)
-		op, _, _ := sel.Call(uintptr(g), pen)
-		panelGDI.NewProc("Polygon").Call(uintptr(g), uintptr(unsafe.Pointer(&pts[0])), 10)
-		sel.Call(uintptr(g), op)
-		sel.Call(uintptr(g), old)
+		old, _, _ := sel.Call(g.dc, brush)
+		op, _, _ := sel.Call(g.dc, pen)
+		panelGDI.NewProc("Polygon").Call(g.dc, uintptr(unsafe.Pointer(&pts[0])), 10)
+		sel.Call(g.dc, op)
+		sel.Call(g.dc, old)
 		panelGDI.NewProc("DeleteObject").Call(brush)
 	}
 	if index == 0 {

@@ -90,11 +90,15 @@ func (a *panelImages) load() error {
 
 var panelGDI = windows.NewLazySystemDLL("gdi32.dll")
 
-type panelCanvas uintptr
+type panelCanvas struct {
+	dc     uintptr
+	labels *[]func(uintptr)
+	lang   int
+}
 
 const (
 	ink    = 0x162439
-	muted  = 0x52647c
+	muted  = 0x35465c
 	white  = 0xffffff
 	accent = 0x086ee6
 	green  = 0x078a57
@@ -104,40 +108,53 @@ func panelColor(v uint32) uintptr { return uintptr((v&255)<<16 | v&0xff00 | v>>1
 func (g panelCanvas) box(x, y, w, h, r int, fill, line uint32) {
 	brush, _, _ := panelGDI.NewProc("CreateSolidBrush").Call(panelColor(fill))
 	pen, _, _ := panelGDI.NewProc("CreatePen").Call(0, 2, panelColor(line))
-	old, _, _ := panelGDI.NewProc("SelectObject").Call(uintptr(g), brush)
-	oldPen, _, _ := panelGDI.NewProc("SelectObject").Call(uintptr(g), pen)
-	panelGDI.NewProc("RoundRect").Call(uintptr(g), uintptr(x*2), uintptr(y*2), uintptr((x+w)*2), uintptr((y+h)*2), uintptr(r*4), uintptr(r*4))
-	panelGDI.NewProc("SelectObject").Call(uintptr(g), oldPen)
-	panelGDI.NewProc("SelectObject").Call(uintptr(g), old)
+	old, _, _ := panelGDI.NewProc("SelectObject").Call(g.dc, brush)
+	oldPen, _, _ := panelGDI.NewProc("SelectObject").Call(g.dc, pen)
+	panelGDI.NewProc("RoundRect").Call(g.dc, uintptr(x*2), uintptr(y*2), uintptr((x+w)*2), uintptr((y+h)*2), uintptr(r*4), uintptr(r*4))
+	panelGDI.NewProc("SelectObject").Call(g.dc, oldPen)
+	panelGDI.NewProc("SelectObject").Call(g.dc, old)
 	panelGDI.NewProc("DeleteObject").Call(brush)
 	panelGDI.NewProc("DeleteObject").Call(pen)
 }
 func (g panelCanvas) pic(p *panelPicture, x, y, w, h int) {
-	panelGDI.NewProc("StretchDIBits").Call(uintptr(g), uintptr(x*2), uintptr(y*2), uintptr(w*2), uintptr(h*2), 0, 0, uintptr(p.header.w), uintptr(-p.header.h), uintptr(unsafe.Pointer(&p.pixels[0])), uintptr(unsafe.Pointer(&p.header)), 0, 0xcc0020)
+	panelGDI.NewProc("StretchDIBits").Call(g.dc, uintptr(x*2), uintptr(y*2), uintptr(w*2), uintptr(h*2), 0, 0, uintptr(p.header.w), uintptr(-p.header.h), uintptr(unsafe.Pointer(&p.pixels[0])), uintptr(unsafe.Pointer(&p.header)), 0, 0xcc0020)
 	runtime.KeepAlive(p)
 }
 func (g panelCanvas) text(x, y, w, h, size, weight int, c uint32, align int, s string) {
 	if s == "" {
 		return
 	}
+	// Draw type at the final pixel size, after filtering only the artwork.
+	*g.labels = append(*g.labels, func(target uintptr) {
+		g.drawText(target, x, y, w, h, size, weight, c, align, s)
+	})
+}
+func (g panelCanvas) drawText(target uintptr, x, y, w, h, size, weight int, c uint32, align int, s string) {
+	g.dc = target
 	family := "Segoe UI"
 	if strings.IndexFunc(s, func(r rune) bool { return r >= 0x3400 && r <= 0x9fff }) >= 0 {
 		family = "Microsoft YaHei UI"
+	}
+	if g.lang == 3 {
+		family = "Yu Gothic UI"
+	}
+	if g.lang == 4 {
+		family = "Malgun Gothic"
 	}
 	if weight == 0 {
 		family = "Segoe MDL2 Assets"
 		weight = 400
 	}
 	name := trayUTF(family)
-	font, _, _ := panelGDI.NewProc("CreateFontW").Call(uintptr(-size*2), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 4, 0, uintptr(unsafe.Pointer(name)))
+	font, _, _ := panelGDI.NewProc("CreateFontW").Call(uintptr(-size), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(name)))
 	runtime.KeepAlive(name)
-	old, _, _ := panelGDI.NewProc("SelectObject").Call(uintptr(g), font)
-	panelGDI.NewProc("SetTextColor").Call(uintptr(g), panelColor(c))
+	old, _, _ := panelGDI.NewProc("SelectObject").Call(g.dc, font)
+	panelGDI.NewProc("SetTextColor").Call(g.dc, panelColor(c))
 	t := trayUTF(strings.ReplaceAll(s, "\x00", ""))
-	rc := panelRect{int32(x * 2), int32(y * 2), int32((x + w) * 2), int32((y + h) * 2)}
-	trayUser.NewProc("DrawTextW").Call(uintptr(g), uintptr(unsafe.Pointer(t)), ^uintptr(0), uintptr(unsafe.Pointer(&rc)), uintptr(0x8824|align))
+	rc := panelRect{int32(x), int32(y), int32(x + w), int32(y + h)}
+	trayUser.NewProc("DrawTextW").Call(g.dc, uintptr(unsafe.Pointer(t)), ^uintptr(0), uintptr(unsafe.Pointer(&rc)), uintptr(0x8824|align))
 	runtime.KeepAlive(t)
-	panelGDI.NewProc("SelectObject").Call(uintptr(g), old)
+	panelGDI.NewProc("SelectObject").Call(g.dc, old)
 	panelGDI.NewProc("DeleteObject").Call(font)
 }
 func (f *fullWindow) hot(id int) bool { return f.hover == id || f.focus == id }
@@ -145,6 +162,9 @@ func (f *fullWindow) paint() {
 	var ps panelPaint
 	dc, _, _ := trayUser.NewProc("BeginPaint").Call(f.h, uintptr(unsafe.Pointer(&ps)))
 	defer trayUser.NewProc("EndPaint").Call(f.h, uintptr(unsafe.Pointer(&ps)))
+	f.paintFrame(dc)
+}
+func (f *fullWindow) paintFrame(dc uintptr) {
 	mem, _, _ := panelGDI.NewProc("CreateCompatibleDC").Call(dc)
 	defer panelGDI.NewProc("DeleteDC").Call(mem)
 	var ptr unsafe.Pointer
@@ -162,7 +182,8 @@ func (f *fullWindow) paint() {
 	defer panelGDI.NewProc("SelectObject").Call(mem, old)
 	panelGDI.NewProc("SetBkMode").Call(mem, 1)
 	panelGDI.NewProc("SetStretchBltMode").Call(mem, 4)
-	g := panelCanvas(mem)
+	labels := make([]func(uintptr), 0, 32)
+	g := panelCanvas{mem, &labels, f.lang}
 	g.box(0, 0, panelW, panelH, 0, 0xe3efff, 0xe3efff)
 	g.box(0, 0, panelW, panelH, 23, 0xeaf3ff, 0xc8d9ee)
 	g.box(1, 1, panelW-2, 80, 22, 0xf1f7ff, 0xf1f7ff)
@@ -185,9 +206,9 @@ func (f *fullWindow) paint() {
 		add = f.tr("Thêm tài khoản")
 	}
 	button(languageID, 194, 96, "", 12, ink)
-	g.flag(202, 27, f.lang)
-	g.text(222, 16, 56, 32, 12, 600, ink, 1, languages[f.lang])
-	g.text(275, 16, 12, 32, 12, 600, muted, 1, "▾")
+	g.flag(199, 27, f.lang)
+	g.text(219, 16, 61, 32, 12, 600, ink, 1, languages[f.lang])
+	g.text(278, 16, 10, 32, 12, 600, muted, 1, "▾")
 	button(603, 295, 132, add, 12, accent)
 	button(miniID, 440, 32, "−", 17, ink)
 	button(closeID, 482, 32, "×", 17, ink)
@@ -288,15 +309,49 @@ func (f *fullWindow) paint() {
 	}
 	g.text(424, 290, 24, 40, 14, 0, info, 1, "\ue946")
 	g.text(450, 290, 76, 40, 13, 400, info, 0, f.tr("Giới thiệu"))
+	baseCount := 0
 	if f.menu != nil {
+		baseCount = len(labels)
 		f.paintMenu(g)
 	}
 	if f.about {
+		labels = labels[:0]
+		baseCount = 0
 		f.paintAbout(g)
 	}
-	panelGDI.NewProc("SetStretchBltMode").Call(dc, 4)
-	panelGDI.NewProc("SetBrushOrgEx").Call(dc, 0, 0, 0)
-	panelGDI.NewProc("StretchBlt").Call(dc, 0, 0, panelW, panelH, mem, 0, 0, panelW*2, panelH*2, 0xcc0020)
+	// Composite into one native-size frame to keep hover redraws flicker-free.
+	frame, _, _ := panelGDI.NewProc("CreateCompatibleDC").Call(dc)
+	if frame == 0 {
+		return
+	}
+	defer panelGDI.NewProc("DeleteDC").Call(frame)
+	surface, _, _ := panelGDI.NewProc("CreateCompatibleBitmap").Call(dc, panelW, panelH)
+	if surface == 0 {
+		return
+	}
+	defer panelGDI.NewProc("DeleteObject").Call(surface)
+	prev, _, _ := panelGDI.NewProc("SelectObject").Call(frame, surface)
+	defer panelGDI.NewProc("SelectObject").Call(frame, prev)
+	panelGDI.NewProc("SetBkMode").Call(frame, 1)
+	panelGDI.NewProc("SetStretchBltMode").Call(frame, 4)
+	panelGDI.NewProc("SetBrushOrgEx").Call(frame, 0, 0, 0)
+	panelGDI.NewProc("StretchBlt").Call(frame, 0, 0, panelW, panelH, mem, 0, 0, panelW*2, panelH*2, 0xcc0020)
+	if baseCount > 0 {
+		m := f.menu
+		saved, _, _ := panelGDI.NewProc("SaveDC").Call(frame)
+		if saved != 0 {
+			panelGDI.NewProc("ExcludeClipRect").Call(frame, uintptr(m.x), uintptr(m.y), uintptr(m.x+251), uintptr(m.y+45+34*len(m.entries)))
+			for _, draw := range labels[:baseCount] {
+				draw(frame)
+			}
+			panelGDI.NewProc("RestoreDC").Call(frame, saved)
+		}
+	}
+	for _, draw := range labels[baseCount:] {
+		draw(frame)
+	}
+	panelGDI.NewProc("BitBlt").Call(dc, 0, 0, panelW, panelH, frame, 0, 0, 0xcc0020)
+
 }
 func (f *fullWindow) paintMenu(g panelCanvas) {
 	m := f.menu
