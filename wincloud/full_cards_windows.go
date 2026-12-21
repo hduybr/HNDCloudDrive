@@ -80,7 +80,7 @@ func (f *fullWindow) showOptions(d FullDrive) {
 }
 func (f *fullWindow) appMenu() {
 	f.menu = &panelMenu{title: "HND CloudDrive", x: 15, y: 53, entries: []panelItem{
-		{"Thêm tài khoản", "\ue710", 603}, {"Quyền riêng tư", "\ue72e", 612}, {"Giới thiệu", "\ue946", aboutID}, {"Thoát ứng dụng", "\ue7e8", 607},
+		{"Thêm tài khoản", "\ue710", 603}, {"Quyền riêng tư", "\ue72e", 612}, {"Giới thiệu", "\ue946", aboutID}, f.updateItem(), {"Thoát ứng dụng", "\ue7e8", 607},
 	}}
 	f.focus = 0
 	f.hover = 0
@@ -244,10 +244,19 @@ func (f *fullWindow) activate(id int) {
 		if d, ok := f.card(id); ok {
 			f.showOptions(d)
 		}
+	case checkUpdateID:
+		f.updateMenu()
+	case installUpdateID:
+		f.downloadRelease()
+	case laterUpdateID:
+		return
 	case languageID:
 		f.languageMenu()
 	case languageID + 1, languageID + 2, languageID + 3, languageID + 4, languageID + 5:
 		f.setLanguage(id - languageID - 1)
+		if f.updates.available.Version != "" {
+			f.updateBadge()
+		}
 	case logoID:
 		f.appMenu()
 	case miniID, closeID:

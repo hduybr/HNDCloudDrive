@@ -12,12 +12,14 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"hnd/clouddrive/internal/previewupdate"
 )
 
 const fullClass = "HNDCloudDriveFull"
 
 type FullAction struct {
-	Update func(FullView)
+	Upgrade bool
+	Update  func(FullView)
 
 	Command      int
 	Letter, Path string
@@ -46,6 +48,7 @@ type FullView struct {
 	Exit          bool
 }
 type fullWindow struct {
+	updates   panelUpdates
 	notify    trayNotify
 	taskbar   uint32
 	fastUntil time.Time
@@ -101,7 +104,7 @@ func (f *fullWindow) start(id int) {
 		}
 		return
 	}
-	act := FullAction{Command: id, Letter: f.selected}
+	act := FullAction{Command: id, Letter: f.selected, Upgrade: id == 607 && f.updates.staged != nil}
 	if id != 0 {
 		f.invalidate()
 	}
@@ -196,6 +199,7 @@ func (f *fullWindow) start(id int) {
 }
 
 func (f *fullWindow) tick() {
+	f.updateTick()
 	select {
 	case letter := <-f.openResult:
 		if letter != "" {
@@ -211,6 +215,7 @@ func (f *fullWindow) tick() {
 		}
 		f.busy = false
 		f.scheduleRefresh(v, time.Now())
+		f.finishUpdate(v.Exit)
 		if v.Exit {
 			trayUser.NewProc("DestroyWindow").Call(f.h)
 			return
@@ -295,6 +300,14 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			f.tick()
 			return 0
 		case 0x8058:
+			if w == 1 && l == 0x405 && f.updates.available.Version != "" {
+				trayUser.NewProc("ShowWindow").Call(h, 9)
+				trayUser.NewProc("SetForegroundWindow").Call(h)
+				if !f.about && f.menu == nil {
+					f.updateMenu()
+				}
+				return 0
+			}
 			if w == 1 && (l == 0x202 || l == 0x205 || l == 0x203) {
 				trayUser.NewProc("ShowWindow").Call(h, 9)
 				trayUser.NewProc("SetForegroundWindow").Call(h)
@@ -385,6 +398,17 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAction) FullView) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	// Register before the mutex defer so Setup sees a clean shutdown.
+	var setup *previewupdate.Package
+	var launchError string
+	defer func() {
+		if setup != nil && setup.Launch() != nil {
+			msg, title := trayUTF(launchError), trayUTF("HND CloudDrive")
+			trayUser.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x10)
+			runtime.KeepAlive(msg)
+			runtime.KeepAlive(title)
+		}
+	}()
 	mutex, e := windows.CreateMutex(nil, false, trayUTF("Local\\"+fullClass))
 	if mutex != 0 {
 		defer windows.CloseHandle(mutex)
@@ -437,6 +461,9 @@ func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAc
 	runtime.KeepAlive(taskbar)
 	f.taskbar = uint32(id)
 	f.notify = trayNotify{Size: uint32(unsafe.Sizeof(trayNotify{})), Window: h, ID: 1, Flags: 7, Callback: 0x8058, Icon: small}
+	f.updates = panelUpdates{onExit: &setup, original: small, next: time.Now().Add(5 * time.Second)}
+	defer f.updates.close()
+	defer func() { launchError = f.tr("Không mở được bộ cài. Hãy mở lại HND CloudDrive.") }()
 	traySetTip(&f.notify, "HND CloudDrive")
 	f.ensureTray()
 	defer f.syncExplorer(nil)

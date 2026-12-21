@@ -188,6 +188,9 @@ func (f *fullWindow) paintFrame(dc uintptr) {
 	g.box(0, 0, panelW, panelH, 23, 0xeaf3ff, 0xc8d9ee)
 	g.box(1, 1, panelW-2, 80, 22, 0xf1f7ff, 0xf1f7ff)
 	g.pic(&f.images.brand, 19, 16, 34, 34)
+	if f.updates.available.Version != "" {
+		g.box(43, 14, 11, 11, 6, 0xed3345, white)
+	}
 	if f.hot(logoID) {
 		g.text(49, 16, 12, 34, 10, 600, accent, 1, "▾")
 	}
@@ -284,6 +287,9 @@ func (f *fullWindow) paintFrame(dc uintptr) {
 	}
 	if f.hot(logoID) {
 		summary = f.tr("Menu ứng dụng · Quyền riêng tư · Thoát")
+	}
+	if note := f.updateSummary(); note != "" && f.progress == "" {
+		summary = note
 	}
 	col := uint32(green)
 	symbol := "\ue930"

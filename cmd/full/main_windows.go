@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.95"
+const Version = "0.1.0-dev.96"
 
 var BuildStamp = "unstamped"
 
@@ -59,6 +59,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	if len(c.jobs) > 0 && (action.Command == 607 || action.Command == 603 || action.Command == 618 || action.Command == 616 || action.Command == 605 || action.Command == 606 || action.Command == 609 || action.Command >= 1000) {
 		action.Command = 0
 		result.Status = "Đang đồng bộ ngoại tuyến. Vui lòng chờ hoàn tất."
+	}
+	if action.Command == 607 && action.Upgrade && (c.msFlight != nil || c.pendingMS != nil) {
+		action.Command = -1
 	}
 	if action.Command == 607 && !c.canExit() {
 		result.Status = "Chưa thể thoát. Hãy đóng tệp đang mở và chờ tải lên hoàn tất."
