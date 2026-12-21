@@ -266,7 +266,7 @@ func (f *fullWindow) paintFrame(dc uintptr) {
 			}
 		}
 		label := d.Status
-		if d.Idle && d.Ready {
+		if d.Idle && d.Ready && !d.Local {
 			label = d.Quota.summary()
 		}
 		g.text(x+8, 248, 225, 22, 12, 400, muted, 1, f.localStatus(label))

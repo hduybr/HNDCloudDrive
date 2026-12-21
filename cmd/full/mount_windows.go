@@ -31,6 +31,11 @@ const engineHash = "a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad
 var errMount = errors.New("drive not ready")
 
 type mount struct {
+	local        *localView
+	probing      <-chan probeResult
+	nextProbe    time.Time
+	failedProbes int
+	quickDue     time.Time
 	initialQuota wincloud.FullQuota
 
 	iconMu         sync.Mutex
@@ -164,9 +169,10 @@ func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 		return nil, errMount
 	}
 	args := []string{"mount", "hnd:", a.Letter + ":", "--config", "NUL", "--cache-dir", cache,
-		"--vfs-cache-mode", "full", "--vfs-cache-min-free-space", "3Gi", "--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
+		"--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
 		"--vfs-write-back", "2s", "--dir-cache-time", browseCacheTime(root), "--poll-interval", "10s", "--drive-use-trash=true", "--drive-export-formats", "url",
 		"--vfs-read-ahead", "4Mi", "--buffer-size", "8Mi", "--transfers", "4", "--rc", "--rc-addr", m.addr, "--no-console"}
+	args = append(args, cacheOptions(cache, root != nil)...)
 	args = transferArgs(args, false)
 	if root != nil {
 		args = append(args, "--read-only")
@@ -178,23 +184,9 @@ func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 	}
 	cmd := exec.Command(path, args...)
 	cmd.Env = append(env, "RCLONE_VOLNAME="+diskLabel(a.Email, root != nil), "RCLONE_RC_USER=hnd", "RCLONE_RC_PASS="+m.password)
-	cmd.Dir = filepath.Dir(path)
-	cmd.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
-	if e = cmd.Start(); e != nil {
+	if e = m.spawn(cmd, path); e != nil {
 		return nil, e
 	}
-	cmd.Env = nil
-	m.cmd = cmd
-	go func() {
-		_ = cmd.Wait()
-		m.iconMu.Lock()
-		m.ended = true
-		if m.removeIcon != nil {
-			m.removeIcon()
-		}
-		m.iconMu.Unlock()
-		close(m.done)
-	}()
 	return m, nil
 }
 func (m *mount) alive() bool {

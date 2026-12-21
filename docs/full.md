@@ -2,22 +2,45 @@
 
 **Google Drive · Microsoft OneDrive · Dropbox** — Chọn **Thêm tài khoản**, chọn dịch vụ và kiểm tra quyền trong trình duyệt. OneDrive và Dropbox dùng rclone. Thay đổi hoặc xóa tệp sẽ tác động lên dữ liệu đám mây. Chỉ đồng bộ ngoại tuyến toàn ổ khi bạn chủ động chọn và có đủ dung lượng. Với Dropbox, chỉ sao chép liên kết chia sẻ đã có. Nếu chưa có, mở Dropbox trên web để tạo liên kết và kiểm tra quyền.
 
-## [Tải HND CloudDrive Full dev.96 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.96/HNDCloudDrive-Full-0.1.0-dev.96-win-x64-Setup.exe)
+## [Tải HND CloudDrive Full dev.97 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.97/HNDCloudDrive-Full-0.1.0-dev.97-win-x64-Setup.exe)
 
-**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.96) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.96/SHA256SUMS.txt)
+**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.97) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.97/SHA256SUMS.txt)
 
 - Nhấp chuột phải vào ổ HND để thêm tài khoản. Với một tệp hoặc thư mục đã tải lên My Drive, chọn **Sao chép liên kết đám mây** hoặc **Mở trên web để chia sẻ**. Trên Windows 11, hãy xem **Hiển thị thêm tùy chọn**. Sao chép không cấp quyền. Kiểm tra tài khoản, người nhận và quyền trên Google trước khi chia sẻ. Cần có mạng và đường dẫn xác định được duy nhất. Chưa hỗ trợ ổ chỉ đọc và lối tắt.
 - Trong This PC, mỗi ổ hiển thị email Google. Tên dài có thể bị rút gọn. RO đánh dấu ổ chỉ đọc. Hãy che email trước khi chia sẻ ảnh màn hình.
 - Bấm lá cờ cạnh HND CloudDrive để chọn Việt Nam, English, 简体中文, 日本語 hoặc 한국어. Ứng dụng nhớ lựa chọn theo tài khoản Windows. Hộp thoại hệ thống và bộ cài dùng ngôn ngữ riêng.
-- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Thêm tài khoản → Google Drive** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.96 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
+- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Thêm tài khoản → Google Drive** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.97 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
 - My Drive ưu tiên ổ Z: và chọn chữ cái trống tiếp theo nếu Z: đang bận khi thêm tài khoản. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
 - **Xóa hoặc sửa tệp trong ổ sẽ thay đổi dữ liệu thật trên Drive.** Thử trên bản sao và giữ bản sao lưu riêng. Nút × thu nhỏ ứng dụng. Khi cài thủ công, đóng tệp, chờ tải lên xong rồi chọn **Thoát ứng dụng**. Workspace và Viewer là các bản riêng.
 - **Cập nhật từ dev.96.** Bấm biểu tượng HND → **Kiểm tra cập nhật**. Ứng dụng kiểm tra GitHub Releases khi mở và mỗi 24 giờ trong lúc chạy. Yêu cầu web này không kèm token tài khoản, email hay tên tệp. Chấm đỏ báo có bản thử Windows x64 mới trong nhánh 0.1.0-dev.
 - Chọn **Để sau** để tiếp tục làm việc. Khi muốn nâng cấp, đóng tệp rồi chọn **Cập nhật ngay**. Ứng dụng đối chiếu SHA-256 với GitHub và SHA256SUMS.txt trước khi thoát và mở trình cài đặt có xác nhận. Nếu đang đồng bộ, đăng nhập hoặc có tệp đang mở, hãy chờ xong rồi thử lại. SHA-256 kiểm tra tính toàn vẹn của bản tải. Bản thử vẫn chưa ký số. Giữ nguyên bảo vệ Windows. Các bản cũ cần nâng cấp thủ công một lần.
 
+## Tệp gần đây và tệp ghim trong dev.97
+
+- **Mở tệp khi mất mạng.** Khi ổ đã rảnh, ứng dụng có thể chuyển sang bản trên máy và xác minh lại tài khoản trong nền. Muốn chắc chắn có một bản trước khi đi, nhấp phải vào tệp trên ổ trực tuyến và chọn **Luôn giữ trên thiết bị**. Dùng **Giải phóng dung lượng** để bỏ bản ghim đã lưu an toàn. Khi ổ hệ thống còn dưới 5 GiB, ứng dụng tạm dừng lưu tự động nội dung đọc mới và ưu tiên chế độ chỉ đọc ngoại tuyến.
+- **Bản sửa ngoại tuyến.** Khi kết nối lại, ứng dụng lưu thay đổi của các tệp được theo dõi thành bản riêng có chữ **HND offline** ở thư mục gốc tài khoản. Bản gốc vẫn được giữ. Tệp mới, đổi tên hoặc xóa cần đối chiếu thủ công qua **Mở bản trên máy**. Hãy thử trước với bản sao và giữ bản sao lưu riêng.
+
+Ứng dụng dùng bản lưu theo từng tài khoản trên máy Windows này. Khi mất mạng, hãy đóng tệp đang mở và chờ ổ chuyển trạng thái. HND kiểm tra tín hiệu mạng của Windows và kết nối tới nhà cung cấp. Ổ chỉ chuyển khi không còn ghi dở. HND thử xác minh lại trong nền khi có mạng. Lỗi đăng nhập hoặc giới hạn yêu cầu của nhà cung cấp có thể cần xử lý riêng.
+
+Chỉ các tệp thường đã tải đủ và còn trong bộ đệm mới có thể xuất hiện. Các lối tắt, tài liệu chỉ mở trên web và ổ dùng chung không thuộc chế độ này. Một tệp đã từng mở có thể chỉ tải một phần. Bản ghim là ảnh chụp nội dung lúc ghim. Nếu tệp trên đám mây đã thay đổi, hãy đối chiếu bản sửa trước khi giải phóng và ghim lại. Thao tác giải phóng chỉ bỏ bản sao ngoại tuyến, bộ đệm đọc tạm có thể còn giữ dữ liệu.
+
+| Dung lượng còn trống khi gắn ổ | Mức đệm đọc tự động dự kiến cho các ổ chính |
+| --- | --- |
+| Dưới 5 GiB | Tạm dừng lưu nội dung đọc mới |
+| Từ 5 đến dưới 20 GiB | 1 GiB |
+| Từ 20 đến dưới 50 GiB | 3 GiB |
+| Từ 50 đến dưới 100 GiB | 5 GiB |
+| Từ 100 GiB | 10 GiB |
+
+Mức trên là mục tiêu chia theo số tài khoản lúc gắn ổ. Hạn mức thực tế có thể khác do các bộ đệm cũ, tệp đang dùng, tệp chờ ghi, tệp ghim và bản làm việc ngoại tuyến. Việc ghim thủ công cần chừa ít nhất 1 GiB. Trong chế độ có thể chỉnh sửa, HND ưu tiên sao chép các tệp gần đây trong phạm vi nửa hạn mức của ổ. Ổ có thể chỉ hiện một phần cây thư mục. Dữ liệu trên máy chiếm dung lượng thật và không được ứng dụng mã hóa riêng.
+
+Khi mạng trở lại, HND kiểm tra đúng tài khoản trước khi tải bản sửa lên. HND đọc lại bản riêng để kiểm tra SHA-256. Bước này dùng thêm băng thông. Nếu khôi phục chưa xong, giữ nguyên dữ liệu cục bộ và đóng tệp để HND thử lại. Dùng **Mở bản trên máy** để đối chiếu tệp ghim, bản sửa và các tệp tự tạo. Không sửa trực tiếp thư mục dữ liệu của ứng dụng. Giữ bản sao dự phòng trước khi gỡ ứng dụng.
+
+Hai lệnh **Đồng bộ ngay** và **Tự đồng bộ** tiếp tục dùng thư mục ngoại tuyến toàn tài khoản riêng. Việc ghim một tệp không bật các lệnh này.
+
 ## Cài đặt và sử dụng
 
-1. Windows 10 x64 từ build 19041 hoặc Windows 11 x64. Dùng PowerShell `Get-FileHash -Algorithm SHA256 .\HNDCloudDrive-Full-0.1.0-dev.96-win-x64-Setup.exe` rồi đối chiếu SHA256SUMS.txt. Giữ nguyên bảo vệ Windows. Bộ cài cần Internet và quyền quản trị nếu phải cài WinFsp. Có thể cài [WinFsp](https://winfsp.dev/) trước.
+1. Windows 10 x64 từ build 19041 hoặc Windows 11 x64. Dùng PowerShell `Get-FileHash -Algorithm SHA256 .\HNDCloudDrive-Full-0.1.0-dev.97-win-x64-Setup.exe` rồi đối chiếu SHA256SUMS.txt. Giữ nguyên bảo vệ Windows. Bộ cài cần Internet và quyền quản trị nếu phải cài WinFsp. Có thể cài [WinFsp](https://winfsp.dev/) trước.
 2. Với bộ cài chính thức, xem **Quyền riêng tư** rồi bấm **Đăng nhập Google**. Chỉ với bản tự biên dịch chưa tích hợp OAuth, bạn cần bật Google Drive API trong dự án của bạn. Cấu hình Google Auth Platform, thêm phạm vi `https://www.googleapis.com/auth/drive`, tạo OAuth Desktop app và tải JSON. Khi dự án đang Testing, thêm từng tài khoản trong Audience → Test users. Lỗi 403 cũng có thể do chính sách quản trị. Không gửi JSON hoặc mã xác thực trong Issues.
 3. Chọn đúng tài khoản trong trình duyệt. Không chọn một tài khoản khác để thay thế phiên hết hạn. Để cấp lại quyền, dùng nút thêm và chọn lại đúng tài khoản cũ. Mỗi người dùng Windows có phiên và thư mục đệm riêng cho từng tài khoản Google.
 4. Nhấp đúp biểu tượng để mở ổ. Nhấn chuột phải hoặc chọn **⋯** để mở menu theo ổ. Ổ đã có người dùng sẽ không bị ghi đè. Khi mất mạng, một số dữ liệu đã lưu đệm có thể còn đọc được. Mở lại ứng dụng cần mạng để xác minh tài khoản. Có thể chọn tự chạy khi vào Windows trong bộ cài.

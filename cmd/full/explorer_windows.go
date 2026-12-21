@@ -36,7 +36,7 @@ func explorerPath(command, raw string) (string, error) {
 		if len(path) != 3 {
 			return "", errMount
 		}
-	case "--explorer-copy", "--explorer-share":
+	case "--explorer-copy", "--explorer-share", "--explorer-pin", "--explorer-release":
 		if len(path) == 3 {
 			return "", errMount
 		}
@@ -158,6 +158,24 @@ func explorerCommand(command, raw string) error {
 	for _, a := range aa {
 		if a.Letter != path[:1] || wincloud.ExplorerAccount(a.Email) != key {
 			continue
+		}
+		if command == "--explorer-pin" || command == "--explorer-release" {
+			rel := path[3:]
+			check := func() bool { return wincloud.ExplorerQuickCheck(path[0]) == wincloud.ExplorerAccount(a.Key()) }
+			if !validQuick(rel) || !check() {
+				return errUnsafe
+			}
+			q, e := quickRoot(a)
+			if e != nil {
+				return e
+			}
+			if q.bufferedEdits() {
+				return errEditing
+			}
+			if command == "--explorer-release" {
+				return q.release(rel)
+			}
+			return q.copyChecked(rel, path, true, check)
 		}
 		if refreshAccount(ctx, a) != nil || wincloud.ExplorerAccount(a.Email) != key {
 			return errMount

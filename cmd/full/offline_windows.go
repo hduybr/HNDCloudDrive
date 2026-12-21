@@ -340,8 +340,20 @@ func (c *controller) offline(ctx context.Context, a *auth.FullAccount, cmd int, 
 		select {
 		case e := <-ch:
 			delete(c.jobs, l)
+			previousDue := s.due
 			s.due = time.Now().Add(autoInterval)
 			switch e {
+			case quickClean, quickSent, quickWaiting:
+				s.due = previousDue
+				if e == quickSent {
+					c.results[l] = "Đã lưu bản sửa riêng trên đám mây (HND offline)."
+				}
+				if e == quickWaiting {
+					c.results[l] = "Còn bản sửa trên máy. Sẽ thử lại sau."
+				}
+				if e == quickClean && c.results[l] == "Còn bản sửa trên máy. Sẽ thử lại sau." {
+					c.results[l] = ""
+				}
 			case nil:
 				c.results[l] = "Đã đồng bộ ngoại tuyến. Xem các tệp .conflict nếu hai bên cùng sửa."
 			case errEditing:

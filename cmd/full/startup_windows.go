@@ -10,7 +10,7 @@ import (
 )
 
 func driveIdentity(a *auth.FullAccount) wincloud.FullDrive {
-	d := wincloud.FullDrive{Letter: a.Letter, Email: a.Email, Status: "Đang kết nối…"}
+	d := wincloud.FullDrive{QuickKey: wincloud.ExplorerAccount(a.Key()), Letter: a.Letter, Email: a.Email, Status: "Đang kết nối…"}
 	if a.IsOneDrive() {
 		d.Microsoft = true
 		d.Title = "OneDrive"
@@ -80,6 +80,7 @@ func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccoun
 			delete(c.retry, l)
 			c.mounts[l] = r.m
 			cards[r.i].Mounted = true
+			cards[r.i].Local = r.m.local != nil
 			cards[r.i].MountDone = r.m.done
 			if update != nil && remaining > 0 {
 				go func(i int, m *mount, letter string) {
@@ -107,7 +108,9 @@ func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccoun
 				continue
 			}
 			cards[i].Ready = true
-			cards[i].Status = "Đã gắn ổ"
+			if !cards[i].Local {
+				cards[i].Status = "Đã gắn ổ"
+			}
 			update(wincloud.FullView{Partial: true, Drives: append([]wincloud.FullDrive(nil), cards...)})
 		}
 	}

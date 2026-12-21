@@ -29,7 +29,9 @@ type FullQuota struct {
 	Used, Limit int64
 }
 type FullDrive struct {
-	Dropbox bool
+	QuickKey uintptr
+	Local    bool
+	Dropbox  bool
 
 	Microsoft                             bool
 	MountDone                             <-chan struct{}

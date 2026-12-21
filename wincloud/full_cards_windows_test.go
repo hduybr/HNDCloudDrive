@@ -13,8 +13,9 @@ func TestFullDriveMenus(t *testing.T) {
 		d    FullDrive
 		want []int
 	}{
-		{FullDrive{Mounted: true}, []int{604, 609, 611, 610, 614, 606}},
-		{FullDrive{}, []int{605, 609, 611, 614}},
+		{FullDrive{Mounted: true}, []int{604, 619, 609, 611, 610, 614, 606}},
+		{FullDrive{}, []int{605, 619, 609, 611, 614}},
+		{FullDrive{Mounted: true, Local: true}, []int{604, 619, 611, 606}},
 		{FullDrive{Shared: true, Mounted: true}, []int{604, 606}},
 	} {
 		got := driveActions(tc.d)

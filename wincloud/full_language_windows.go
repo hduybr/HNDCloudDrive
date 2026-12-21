@@ -64,6 +64,11 @@ func (f *fullWindow) languageMenu() {
 // Only translate application strings. Never pass user file names, email
 // addresses, or shared drive names through the dictionary.
 var translations = map[string][4]string{
+	"Đã lưu bản sửa riêng trên đám mây (HND offline).": {"Edits saved as separate cloud copies (HND offline).", "更改已另存至云端 (HND offline)。", "編集をクラウドに別名保存しました (HND offline)。", "클라우드에 편집본을 별도로 저장했습니다 (HND offline)."},
+	"Còn bản sửa trên máy. Sẽ thử lại sau.":            {"Local changes are pending. Will retry.", "本地更改待处理。稍后重试。", "未送信の編集があります。再試行します。", "로컬 변경 사항이 남아 있습니다. 다시 시도합니다."},
+	"Mở bản trên máy":                                  {"Open local copies", "打开本地副本", "ローカルコピーを開く", "로컬 복사본 열기"},
+	"Ngoại tuyến · Chỉ đọc":                            {"Offline · Read-only", "离线 · 只读", "オフライン · 読み取り専用", "오프라인 · 읽기 전용"},
+	"Ngoại tuyến · Bản trên máy":                       {"Offline · Local files", "离线 · 本地文件", "オフライン · ローカル", "오프라인 · 로컬 파일"},
 	"Kiểm tra cập nhật":                                {"Check for updates", "检查更新", "更新を確認", "업데이트 확인"},
 	"Bản mới":                                          {"New version", "新版本", "新しいバージョン", "새 버전"},
 	"Đã có bản mới":                                    {"Update available", "有可用更新", "更新があります", "업데이트 있음"},

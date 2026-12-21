@@ -22,6 +22,8 @@ var explorerTitles = [][5]string{
 	{"Thêm tài khoản HND CloudDrive", "Add HND CloudDrive account", "添加 HND CloudDrive 账号", "HND CloudDrive アカウントを追加", "HND CloudDrive 계정 추가"},
 	{"Sao chép liên kết đám mây", "Copy cloud link", "复制云端链接", "クラウドリンクをコピー", "클라우드 링크 복사"},
 	{"Mở trên web để chia sẻ", "Open in browser to share", "在浏览器中打开并分享", "ブラウザーで開いて共有", "브라우저에서 열어 공유"},
+	{"Luôn giữ trên thiết bị", "Always keep on this device", "始终保留在此设备上", "このデバイス上に常に保持する", "이 장치에 항상 유지"},
+	{"Giải phóng dung lượng", "Free up space", "释放空间", "空き領域を増やす", "공간 확보"},
 }
 
 func shellVerb(class, verb, filter, title string) {
@@ -77,7 +79,7 @@ func explorerFilters(drives []FullDrive) (string, string) {
 			continue
 		}
 		roots = append(roots, fmt.Sprintf(`System.ItemPathDisplay:="%s:\"`, d.Letter))
-		if !d.Shared {
+		if !d.Shared && !d.Local {
 			files = append(files, fmt.Sprintf(`System.ItemPathDisplay:~<"%s:\"`, d.Letter))
 		}
 	}
@@ -95,6 +97,8 @@ func (f *fullWindow) syncExplorer(drives []FullDrive) {
 		shellVerb(class, "copy", files, explorerTitles[1][f.lang])
 		shellVerb(class, "share", files, explorerTitles[2][f.lang])
 	}
+	shellVerb("*", "pin", files, explorerTitles[3][f.lang])
+	shellVerb("*", "release", files, explorerTitles[4][f.lang])
 	hndNotifyAssociations.Call(0x08000000, 0, 0, 0)
 }
 func ExplorerAccount(email string) uintptr {
@@ -125,7 +129,13 @@ func (f *fullWindow) explorerAction(w, l uintptr) uintptr {
 			}
 			return 0
 		}
-		if l == 0 && !d.Shared && d.Email != "" {
+		if d.Local || d.Shared {
+			return 0
+		}
+		if l == 2 && d.Idle {
+			return d.QuickKey
+		}
+		if l == 0 && d.Email != "" {
 			return ExplorerAccount(d.Email)
 		}
 	}
@@ -133,16 +143,20 @@ func (f *fullWindow) explorerAction(w, l uintptr) uintptr {
 }
 
 func ExplorerCheck(letter byte, add bool) uintptr {
+	if add {
+		return explorerQuery(letter, 1)
+	}
+	return explorerQuery(letter, 0)
+}
+func ExplorerQuickCheck(letter byte) uintptr { return explorerQuery(letter, 2) }
+func explorerQuery(letter byte, op uintptr) uintptr {
 	name := trayUTF(fullClass)
 	h, _, _ := trayUser.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(name)), 0)
 	runtime.KeepAlive(name)
 	if h == 0 {
 		return 0
 	}
-	var op, result uintptr
-	if add {
-		op = 1
-	}
+	var result uintptr
 	r, _, _ := trayUser.NewProc("SendMessageTimeoutW").Call(h, fullExplorerMsg, uintptr(letter), op, 2, 2500, uintptr(unsafe.Pointer(&result)))
 	if r == 0 {
 		return 0
@@ -150,6 +164,21 @@ func ExplorerCheck(letter byte, add bool) uintptr {
 	return result
 }
 func RemoveFullExplorerMenus() { (&fullWindow{}).syncExplorer(nil) }
+func ExplorerCacheResult(pin, ok bool) {
+	m := [5]string{"Đã giải phóng bản sao ngoại tuyến. Tệp trên đám mây vẫn được giữ nguyên.", "Offline copy released. The cloud file is unchanged.", "已移除离线副本，云端文件未更改。", "オフラインコピーを削除しました。クラウドのファイルは変更されていません。", "오프라인 복사본을 제거했습니다. 클라우드 파일은 그대로입니다."}
+	if pin {
+		m = [5]string{"Đã lưu một bản để dùng ngoại tuyến.", "A copy is ready for offline use.", "已保存离线副本。", "オフライン用に保存しました。", "오프라인 복사본을 저장했습니다."}
+	}
+	flag := uintptr(0x40)
+	if !ok {
+		flag = 0x30
+		m = [5]string{"Chưa thể thay đổi bản trên máy. Kiểm tra kết nối, dung lượng, tệp đang mở hoặc bản sửa chưa đồng bộ.", "Cannot change the offline copy. Check connectivity, free space, open files and pending edits.", "无法更改离线副本。请检查连接、剩余空间、打开的文件和待同步的更改。", "オフラインコピーを変更できません。接続、空き容量、編集中のファイルと未同期の変更を確認してください。", "오프라인 복사본을 변경할 수 없습니다. 네트워크, 여유 공간, 열린 파일 및 동기화 대기 중인 변경 사항을 확인하세요."}
+	}
+	title, body := trayUTF("HND CloudDrive"), trayUTF(m[savedLanguage()])
+	trayUser.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), flag)
+	runtime.KeepAlive(title)
+	runtime.KeepAlive(body)
+}
 func ExplorerError() {
 	message := []string{"Không thể xác định đúng mục. Kiểm tra kết nối, chờ tải lên xong và kiểm tra tên trùng trên Drive.", "Cannot identify the item. Check connectivity, pending uploads and duplicate names on Drive.", "无法确定项目。请检查网络、上传状态和重名文件。", "項目を特定できません。接続、アップロード状況、同名ファイルを確認してください。", "항목을 찾을 수 없습니다. 연결, 업로드 상태 및 중복된 이름을 확인하세요."}[savedLanguage()]
 	title, body := trayUTF("HND CloudDrive"), trayUTF(message)

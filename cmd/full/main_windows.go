@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.96"
+const Version = "0.1.0-dev.97"
 
 var BuildStamp = "unstamped"
 
@@ -148,8 +148,9 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 	if len(accounts) == 0 && result.Status == "" {
 		result.Status = "Chọn Google Drive, OneDrive hoặc Dropbox để đăng nhập."
 	}
+	driveCount.Store(int32(len(accounts)))
 	if action.Command == 1 {
-		c.startAccounts(ctx, accounts, connect, action.Update)
+		c.startAccounts(ctx, accounts, initialConnect, action.Update)
 	}
 	for _, a := range accounts {
 		l := a.Letter
@@ -158,7 +159,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		if l == action.Letter {
 			cmd = action.Command
 		}
-		if !a.IsOneDrive() && !a.IsDropbox() && (cmd == 609 || cmd >= 1000) {
+		if (m == nil || m.local == nil) && !a.IsOneDrive() && !a.IsDropbox() && (cmd == 609 || cmd >= 1000) {
 			c.chooseShare(ctx, a, cmd, &result, accounts)
 		}
 		if m != nil && !m.alive() {
@@ -187,13 +188,16 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 					c.deferFirstQuota(a)
 				}
 			} else {
-				m, c.notes[l] = connect(ctx, a)
+				m, c.notes[l] = initialConnect(ctx, a)
 			}
 			if m != nil {
 				c.mounts[l] = m
 			} else {
 				c.retry[l] = time.Now().Add(time.Minute)
 			}
+		}
+		if action.Command == 0 {
+			m = c.networkTick(a, m)
 		}
 		label := c.notes[l]
 		ready, idle := false, false
@@ -212,6 +216,8 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 					label = "Có lỗi tải lên. Giữ ổ kết nối."
 				case s.busy():
 					label = fmt.Sprintf("Đang tải lên %d tệp", s.UploadsQueued+s.UploadsInProgress)
+				case m.local != nil:
+					label = localLabel(m)
 				default:
 					label = "Đã gắn ổ · Không có tệp chờ tải lên"
 				}
@@ -224,12 +230,28 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 		} else if cmd == 604 {
 			result.Status = "Chọn Kết nối lại để gắn ổ."
 		}
-		offline := c.offline(ctx, a, cmd, m, autoTick && cmd == 0)
+		live := m == nil || m.local == nil
+		var offline string
+		if live || cmd == 611 || cmd == 615 {
+			offline = c.offline(ctx, a, cmd, m, autoTick && cmd == 0 && live)
+		} else if cmd == 610 || cmd == 614 {
+			result.Status = localLabel(m)
+		}
+		if live && ready && idle && autoTick && cmd == 0 && c.msFlight == nil {
+			c.resumeQuick(a, m)
+		}
 		if offline != "" && l == action.Letter && result.Status == "" {
 			result.Status = offline
 		}
+		if cmd == 619 {
+			q, e := quickRoot(a)
+			if e != nil || launch(q.files) != nil {
+				result.Status = "Không mở được vùng ngoại tuyến."
+			}
+		}
 		auto := c.auto[a.Key()]
 		card := driveIdentity(a)
+		card.Local = !live
 		card.Status = label
 		card.Mounted = m != nil
 		card.Ready = ready
@@ -243,7 +265,7 @@ func (c *controller) run(action wincloud.FullAction) wincloud.FullView {
 			card.Idle = false
 			card.Status = "Đang đồng bộ ngoại tuyến…"
 		}
-		if ready {
+		if ready && live {
 			card.Quota = c.mountedQuota(a, m)
 		}
 		result.Drives = append(result.Drives, card)
@@ -261,7 +283,15 @@ func main() {
 		return
 	}
 	if len(os.Args) == 3 && strings.HasPrefix(os.Args[1], "--explorer-") {
-		if explorerCommand(os.Args[1], os.Args[2]) != nil {
+		e := explorerCommand(os.Args[1], os.Args[2])
+		if os.Args[1] == "--explorer-pin" || os.Args[1] == "--explorer-release" {
+			wincloud.ExplorerCacheResult(os.Args[1] == "--explorer-pin", e == nil)
+			if e != nil {
+				os.Exit(1)
+			}
+			return
+		}
+		if e != nil {
 			wincloud.ExplorerError()
 			os.Exit(1)
 		}

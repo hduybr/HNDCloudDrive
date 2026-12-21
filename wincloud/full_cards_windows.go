@@ -54,14 +54,17 @@ func driveActions(d FullDrive) []panelItem {
 		if !d.Mounted {
 			rows = append(rows, panelItem{"Kết nối lại", "\ue72c", 605})
 		}
-		if !d.Microsoft && !d.Dropbox {
+		rows = append(rows, panelItem{"Mở bản trên máy", "\ue7f8", 619})
+		if !d.Local && !d.Microsoft && !d.Dropbox {
 			rows = append(rows, panelItem{"Mục dùng chung…", "\ue716", 609})
 		}
 		rows = append(rows, panelItem{"Mở thư mục ngoại tuyến", "\ue7f8", 611})
-		if d.Mounted {
+		if d.Mounted && !d.Local {
 			rows = append(rows, panelItem{"Đồng bộ ngay", "\ue895", 610})
 		}
-		rows = append(rows, panelItem{"Tự đồng bộ", "\ue823", 614})
+		if !d.Local {
+			rows = append(rows, panelItem{"Tự đồng bộ", "\ue823", 614})
+		}
 	}
 	if d.Mounted {
 		rows = append(rows, panelItem{"Ngắt ổ đĩa", "\ue8d8", 606})
@@ -274,7 +277,7 @@ func (f *fullWindow) activate(id int) {
 		f.providerMenu()
 	case 617:
 		f.start(603)
-	case 618, 616, 604, 605, 606, 607, 609, 610, 611, 612, 614:
+	case 619, 618, 616, 604, 605, 606, 607, 609, 610, 611, 612, 614:
 		f.start(id)
 	}
 }
