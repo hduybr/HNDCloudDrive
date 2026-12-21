@@ -231,7 +231,7 @@ func (f *fullWindow) tick() {
 		f.syncExplorer(v.Drives)
 		if v.DuplicateOne != "" && f.h != 0 {
 			f.busy = true
-			msg := trayUTF(strings.Replace([]string{"Tài khoản này đã kết nối ở ổ %s. Bạn muốn chọn một tài khoản Microsoft khác?", "This account is already connected as drive %s. Choose a different Microsoft account?", "此账号已连接到 %s 盘。是否选择其他 Microsoft 账号？"}[f.lang], "%s", v.DuplicateOne, 1))
+			msg := trayUTF(strings.Replace([]string{"Tài khoản này đã kết nối ở ổ %s. Bạn muốn chọn một tài khoản Microsoft khác?", "This account is already connected as drive %s. Choose a different Microsoft account?", "此账号已连接到 %s 盘。是否选择其他 Microsoft 账号？", "このアカウントはドライブ %s に接続済みです。別のMicrosoftアカウントを選びますか？", "이 계정은 이미 %s 드라이브에 연결되어 있습니다. 다른 Microsoft 계정을 선택할까요?"}[f.lang], "%s", v.DuplicateOne, 1))
 			title := trayUTF("HND CloudDrive · OneDrive")
 			answer, _, _ := trayUser.NewProc("MessageBoxW").Call(f.h, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x24)
 			runtime.KeepAlive(msg)

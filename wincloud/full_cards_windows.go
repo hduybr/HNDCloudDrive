@@ -246,7 +246,7 @@ func (f *fullWindow) activate(id int) {
 		}
 	case languageID:
 		f.languageMenu()
-	case languageID + 1, languageID + 2, languageID + 3:
+	case languageID + 1, languageID + 2, languageID + 3, languageID + 4, languageID + 5:
 		f.setLanguage(id - languageID - 1)
 	case logoID:
 		f.appMenu()

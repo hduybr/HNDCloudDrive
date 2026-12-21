@@ -318,7 +318,7 @@ func (f *fullWindow) paintMenu(g panelCanvas) {
 			g.box(x+6, yy+1, 238, 32, 10, accent, accent)
 			c = white
 		}
-		if it.id > languageID && it.id <= languageID+3 {
+		if it.id > languageID && it.id <= languageID+len(languages) {
 			lang := it.id - languageID - 1
 			g.flag(x+17, yy+11, lang)
 			if lang == f.lang {

@@ -18,10 +18,10 @@ import (
 const fullExplorerMsg = 0x8053
 const verbOwner = "HNDCloudDrive.Full"
 
-var explorerTitles = [][3]string{
-	{"Thêm tài khoản HND CloudDrive", "Add HND CloudDrive account", "添加 HND CloudDrive 账号"},
-	{"Sao chép liên kết đám mây", "Copy cloud link", "复制云端链接"},
-	{"Mở trên web để chia sẻ", "Open in browser to share", "在浏览器中打开并分享"},
+var explorerTitles = [][5]string{
+	{"Thêm tài khoản HND CloudDrive", "Add HND CloudDrive account", "添加 HND CloudDrive 账号", "HND CloudDrive アカウントを追加", "HND CloudDrive 계정 추가"},
+	{"Sao chép liên kết đám mây", "Copy cloud link", "复制云端链接", "クラウドリンクをコピー", "클라우드 링크 복사"},
+	{"Mở trên web để chia sẻ", "Open in browser to share", "在浏览器中打开并分享", "ブラウザーで開いて共有", "브라우저에서 열어 공유"},
 }
 
 func shellVerb(class, verb, filter, title string) {
@@ -151,7 +151,7 @@ func ExplorerCheck(letter byte, add bool) uintptr {
 }
 func RemoveFullExplorerMenus() { (&fullWindow{}).syncExplorer(nil) }
 func ExplorerError() {
-	message := []string{"Không thể xác định đúng mục. Kiểm tra kết nối, chờ tải lên xong và kiểm tra tên trùng trên Drive.", "Cannot identify the item. Check connectivity, pending uploads and duplicate names on Drive.", "无法确定项目。请检查网络、上传状态和重名文件。"}[savedLanguage()]
+	message := []string{"Không thể xác định đúng mục. Kiểm tra kết nối, chờ tải lên xong và kiểm tra tên trùng trên Drive.", "Cannot identify the item. Check connectivity, pending uploads and duplicate names on Drive.", "无法确定项目。请检查网络、上传状态和重名文件。", "項目を特定できません。接続、アップロード状況、同名ファイルを確認してください。", "항목을 찾을 수 없습니다. 연결, 업로드 상태 및 중복된 이름을 확인하세요."}[savedLanguage()]
 	title, body := trayUTF("HND CloudDrive"), trayUTF(message)
 	trayUser.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), 0x30)
 	runtime.KeepAlive(title)

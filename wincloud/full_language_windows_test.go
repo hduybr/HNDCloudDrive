@@ -8,10 +8,10 @@ import (
 )
 
 func TestFullLanguageMenu(t *testing.T) {
-	for i, title := range []string{"Ngôn ngữ", "Language", "语言"} {
+	for i, title := range []string{"Ngôn ngữ", "Language", "语言", "言語", "언어"} {
 		f := &fullWindow{lang: i}
 		f.languageMenu()
-		if f.menu.title != title || len(f.menu.entries) != 3 || f.focus != menuID+i {
+		if f.menu.title != title || len(f.menu.entries) != 5 || f.focus != menuID+i {
 			t.Fatal(i)
 		}
 		if f.tr("QA资料-đồng bộ.txt") != "QA资料-đồng bộ.txt" {
