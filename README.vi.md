@@ -4,9 +4,9 @@
 
 **Google Drive · Microsoft OneDrive · Dropbox** — Chọn **Thêm tài khoản**, chọn dịch vụ và kiểm tra quyền trong trình duyệt. OneDrive và Dropbox dùng rclone. Thay đổi hoặc xóa tệp sẽ tác động lên dữ liệu đám mây. Chỉ đồng bộ ngoại tuyến toàn ổ khi bạn chủ động chọn và có đủ dung lượng. Với Dropbox, chỉ sao chép liên kết chia sẻ đã có. Nếu chưa có, mở Dropbox trên web để tạo liên kết và kiểm tra quyền.
 
-## [Tải HND CloudDrive Full dev.93 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.93/HNDCloudDrive-Full-0.1.0-dev.93-win-x64-Setup.exe)
+## [Tải HND CloudDrive Full dev.94 cho Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.94/HNDCloudDrive-Full-0.1.0-dev.94-win-x64-Setup.exe)
 
-**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.93) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.93/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
+**Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.94) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.94/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
 
 [**Video cài trên Windows 11** · 1 phút 25 giây · MP4](https://github.com/hduybr/HNDCloudDrive/raw/refs/heads/main/docs/media/dev93/HND-CloudDrive-Windows11-dev93.mp4) · [Hướng dẫn từng bước](docs/windows-11.md) · [Đóng góp](CONTRIBUTING.md) · [Báo lỗi bảo mật](SECURITY.md)
 
@@ -19,7 +19,7 @@
 - Nhấp chuột phải vào ổ HND để thêm tài khoản. Với một tệp hoặc thư mục đã tải lên My Drive, chọn **Sao chép liên kết đám mây** hoặc **Mở trên web để chia sẻ**. Trên Windows 11, hãy xem **Hiển thị thêm tùy chọn**. Sao chép không cấp quyền. Kiểm tra tài khoản, người nhận và quyền trên Google trước khi chia sẻ. Cần có mạng và đường dẫn xác định được duy nhất. Chưa hỗ trợ ổ chỉ đọc và lối tắt.
 - Trong This PC, mỗi ổ hiển thị email Google. Tên dài có thể bị rút gọn. RO đánh dấu ổ chỉ đọc. Hãy che email trước khi chia sẻ ảnh màn hình.
 - Bấm lá cờ cạnh HND CloudDrive để chọn Việt Nam, English, 简体中文, 日本語 hoặc 한국어. Ứng dụng nhớ lựa chọn theo tài khoản Windows. Hộp thoại hệ thống và bộ cài dùng ngôn ngữ riêng.
-- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Thêm tài khoản → Google Drive** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.93 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
+- Đóng Workspace sau khi đồng bộ xong để nhường Z:. Cài Full, cho phép cài WinFsp nếu cần. Chọn **Thêm tài khoản → Google Drive** và chọn tài khoản trong trình duyệt. Bộ cài chính thức dev.94 đã tích hợp OAuth Desktop, không cần tệp JSON. Google chưa xác minh ứng dụng. Nếu Google cảnh báo hoặc chặn truy cập, hãy dừng và chờ phê duyệt. Quyền `drive` cho phép xem, tạo, sửa và xóa tệp trên Drive. Chỉ tiếp tục nếu bạn tin tưởng dự án và bộ cài.
 - Nhấp đúp biểu tượng để mở ổ. Nhấn chuột phải hoặc **⋯** để chọn thao tác cho từng ổ. Nhấn icon HND để xem quyền riêng tư hoặc thoát. **Giới thiệu** hiện tác giả, số bản dựng và thời gian. Dung lượng Google có thể bao gồm Gmail và Google Photos.
 - My Drive ưu tiên ổ Z: và chọn chữ cái trống tiếp theo nếu Z: đang bận khi thêm tài khoản. Chọn **+ Thêm tài khoản** để gắn thêm Y: hoặc chữ cái còn trống. Hỗ trợ thư mục con và đồng bộ theo nhu cầu, bỏ mức 64 tệp và 5 MiB của Workspace. Tài liệu Google mở bằng liên kết. Hạn mức Google và dung lượng đệm trên máy vẫn áp dụng.
 - **Xóa hoặc sửa tệp trong ổ sẽ thay đổi dữ liệu thật trên Drive.** Thử trên bản sao và giữ bản sao lưu riêng. Nút × ẩn cửa sổ vào khay hệ thống. Nhấn biểu tượng HND để mở lại. Đóng các tệp đang sửa, chờ tải lên xong rồi chọn **Thoát ứng dụng** trước khi cập nhật. Workspace và Viewer là các bản riêng.

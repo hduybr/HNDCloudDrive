@@ -1,5 +1,36 @@
 # Validation record · 2026-12-21
 
+## Full preview · [dev.94](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.94)
+
+On Windows x64, Go vet and module verification passed. With HND_TEST_RCLONE set to the pinned rclone 1.76.1 executable, the regression run passed 522 tests across 13 packages with zero failures. The owner probe runs as a child process. The opt-in WinFsp comparison ran separately and passed. [Release source](https://github.com/hduybr/HNDCloudDrive/commit/4397ffe08a710e1e27c1fa9139e8cc69e9d43920).
+
+### Reopening after 122 seconds
+
+Two temporary read-only WinFsp mounts used independent loopback HTTP fixtures. Each directory listing had an artificial 80 ms delay. Each 128 KiB read was checked byte for byte. The file and folder were in different directories. The timings below are one paired observation on Windows 10 x64, excluding Explorer rendering and application startup.
+
+| Operation | 2-minute cache | 5-minute cache |
+| --- | ---: | ---: |
+| First file read | 133.2 ms | 133.2 ms |
+| First folder listing | 86.0 ms | 86.6 ms |
+| Repeat file read after 122 s | 88.8 ms | 9.7 ms |
+| Repeat folder listing after 122 s | 85.5 ms | 1.9 ms |
+| Source listings on repeat | 2 | 0 |
+
+Subsequent warm file reads had similar medians (0.52 and 0.51 ms across 30 samples). The 95th percentile varied from 1.05 to 4.20 ms in this run. The benefit is specific to avoided listing requests. Real provider latency, large directories and missed change notifications were outside this fixture. Production mounts retain 10-second polling. An update from another device can remain unseen until cache expiry if notifications fail.
+
+To repeat the comparison with WinFsp installed, set HND_TEST_RCLONE as described below and run from the checkout in PowerShell.
+
+```powershell
+$env:HND_BROWSE_COMPARE = '1'
+try {
+    go test -count=1 -timeout=210s -v ./cmd/full -run '^TestBrowseWinFspComparison$'
+} finally {
+    Remove-Item Env:HND_BROWSE_COMPARE
+}
+```
+
+The published installer and both metadata files were downloaded and verified against the build outputs. The installation check confirmed four mounted volumes after application launch. No operating system restart was performed for this build.
+
 ## Full preview · [dev.93](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.93)
 
 | Check | Observed result | Limit |
