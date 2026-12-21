@@ -86,3 +86,23 @@ func TestPartialViewKeepsControllerSerialized(t *testing.T) {
 		t.Fatal("final view")
 	}
 }
+
+func TestRequestOpenPreservesEarlierProbe(t *testing.T) {
+	d := FullDrive{Letter: "Y", Mounted: true, MountDone: make(chan struct{})}
+	earlier := time.Now().Add(30 * time.Millisecond)
+	f := fullWindow{next: earlier}
+	f.requestOpen(d)
+	if !f.next.Equal(earlier) {
+		t.Fatal("opening the drive postponed its readiness check")
+	}
+	deadline := f.waiting[d.Letter].until
+	f.requestOpen(d)
+	if f.waiting[d.Letter].until != deadline {
+		t.Fatal("repeat click extended pending open")
+	}
+	f.next = time.Now().Add(3 * time.Second)
+	f.requestOpen(d)
+	if time.Until(f.next) > 200*time.Millisecond {
+		t.Fatal("pending open must use the fast readiness cadence")
+	}
+}

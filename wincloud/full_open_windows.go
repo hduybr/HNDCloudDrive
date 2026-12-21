@@ -34,8 +34,15 @@ func (f *fullWindow) requestOpen(d FullDrive) {
 		if f.waiting == nil {
 			f.waiting = make(map[string]openWait)
 		}
-		f.waiting[l] = openWait{d, time.Now().Add(12 * time.Second)}
-		f.next = time.Now().Add(300 * time.Millisecond)
+		now := time.Now()
+		prev, ok := f.waiting[l]
+		if !ok || prev.MountDone != d.MountDone || prev.Email != d.Email || !now.Before(prev.until) {
+			f.waiting[l] = openWait{d, now.Add(12 * time.Second)}
+		}
+		// A click can advance the next probe but must never postpone it.
+		if probe := now.Add(200 * time.Millisecond); f.next.IsZero() || probe.Before(f.next) {
+			f.next = probe
+		}
 		f.view.Status = "Đang kết nối…"
 		f.invalidate()
 		return

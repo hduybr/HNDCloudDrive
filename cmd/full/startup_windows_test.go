@@ -76,3 +76,9 @@ func TestReuseVerifiedQuota(t *testing.T) {
 		}
 	}
 }
+
+func TestBrowseCachePolicy(t *testing.T) {
+	if browseCacheTime(nil) != "5m" || browseCacheTime(&sharedRoot{}) != "2m" || browseCacheTime(&sharedRoot{ID: "test"}) != "2m" {
+		t.Fatal("unexpected metadata lifetime")
+	}
+}

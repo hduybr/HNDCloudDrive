@@ -114,6 +114,16 @@ func occupied(letter string) bool {
 	_, e = windows.QueryDosDevice(n, &buf[0], uint32(len(buf)))
 	return !errors.Is(e, windows.ERROR_FILE_NOT_FOUND)
 }
+
+// All primary providers support change notifications. Keep the fallback
+// shorter for shared views where notifications may be incomplete.
+func browseCacheTime(root *sharedRoot) string {
+	if root != nil {
+		return "2m"
+	}
+	return "5m"
+}
+
 func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 	if root != nil && (a.IsOneDrive() || a.IsDropbox()) {
 		return nil, errMount
@@ -155,7 +165,7 @@ func startMount(a *auth.FullAccount, root *sharedRoot) (*mount, error) {
 	}
 	args := []string{"mount", "hnd:", a.Letter + ":", "--config", "NUL", "--cache-dir", cache,
 		"--vfs-cache-mode", "full", "--vfs-cache-min-free-space", "3Gi", "--vfs-cache-max-age", "168h", "--vfs-cache-poll-interval", "30s",
-		"--vfs-write-back", "2s", "--dir-cache-time", "2m", "--poll-interval", "10s", "--drive-use-trash=true", "--drive-export-formats", "url",
+		"--vfs-write-back", "2s", "--dir-cache-time", browseCacheTime(root), "--poll-interval", "10s", "--drive-use-trash=true", "--drive-export-formats", "url",
 		"--vfs-read-ahead", "4Mi", "--buffer-size", "8Mi", "--transfers", "4", "--rc", "--rc-addr", m.addr, "--no-console"}
 	args = transferArgs(args, false)
 	if root != nil {
