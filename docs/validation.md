@@ -1,4 +1,35 @@
-# Validation record · 2026-12-20
+# Validation record · 2026-12-21
+
+## Full preview · [dev.93](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.93)
+
+| Check | Observed result | Limit |
+| --- | --- | --- |
+| Windows 11 x64 installation | Downloaded installer hash matched the release. Setup completed and the panel opened. [Recording and steps](windows-11.md) | No private OAuth flow shown. Installer unsigned. |
+| Windows regression suite | Go vet passed. 520 test results passed, zero failures, with HND_TEST_RCLONE set. TestOwnerProcessProbe skips its standalone invocation and runs as a child. | Local maintainer run on the [release source](https://github.com/hduybr/HNDCloudDrive/commit/4d85b4cab9ad3438343ff655c3171a742573ae81). |
+| Language selection | Japanese and Korean selections persisted in Windows settings. Vietnamese was restored. | UI checks do not establish translation quality. |
+| Multiple accounts | Two Google drives, one OneDrive and one Dropbox drive visible on a separate PC. | A second Microsoft account remained unverified after HTTP 429 responses. |
+
+### Reproduce the regression run
+
+From a Windows x64 checkout of the release tag, follow [the contributor setup](../CONTRIBUTING.md). Use the pinned rclone executable verified against the project's engine hash. In PowerShell, replace the example path with the verified executable path.
+
+```powershell
+$env:HND_TEST_RCLONE = (Resolve-Path .\dist\rclone.exe).Path
+go vet ./...
+go test -count=1 -timeout=180s ./...
+```
+
+### Earlier recovery testing · interim results
+
+By 04:51 ICT on December 21, the separate Windows test harness had verified 13 unique cycles, seven uploads and six downloads. The test used generated data in a restricted scope. It blocked network access for the test engine, checked that the offline copy remained intact, restored connectivity and verified both copies after automatic reconciliation. One interrupted cycle resumed after sleep. The first cycle crossed a reboot and a verifier authorization error (401). The independent recheck matched the pre-reboot SHA-256 to local and cloud bytes. Retries count once per cycle.
+
+This is a checkpoint from earlier builds, not a completed 48-hour run or a dev.93 endurance result. No full personal account was enrolled for this test.
+
+### Performance and known limits
+
+A synthetic four-drive benchmark with a fixed 120 ms delay per connection measured 241 ms with three workers and 121 ms with four. Single real-device observations for all four drive letters were 3.25 s on dev.91 and 3.41 s on dev.92. These observations do not demonstrate faster real-world startup or file opening. Network conditions and cached data matter.
+
+For reproducible feedback, include the Windows build, app version, provider, number of drives, expected behavior and actual result. Use invented filenames. Report [security or data loss](../SECURITY.md) privately.
 
 ## Full and native regression tests · 0.1.0-dev.75
 

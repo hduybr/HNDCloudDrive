@@ -8,13 +8,21 @@
 
 **Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.93) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.93/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
 
+[**Windows 11 setup video** · 1:25 · Vietnamese · MP4](https://github.com/hduybr/HNDCloudDrive/raw/refs/heads/main/docs/media/dev93/HND-CloudDrive-Windows11-dev93.mp4) · [Step-by-step guide · EN / VI](docs/windows-11.md) · [Test evidence and limitations](docs/validation.md)
+
+<img src="docs/media/dev93/google.png" width="48%" alt="Two Google Drive accounts on Windows"> <img src="docs/media/dev93/others.png" width="48%" alt="OneDrive and Dropbox mounted together">
+
+*Actual dev.93 screens from a second PC. Account addresses and usage are masked. Drive letters vary. A second OneDrive sign-in can still encounter Microsoft rate limits.*
+
+### Using Full
+
 - Right-click a connected HND drive in This PC to add a Google account. Right-click a single uploaded file or folder in My Drive to copy its existing link or open Google Drive to share. On Windows 11, check **Show more options**. Copying does not grant access. Review the account, recipients and permissions on Google before sharing. Requires a connection and an unambiguous path. Shared mounts and shortcuts are excluded.
 - This PC shows your Google email on each mounted drive (long labels may be shortened). RO marks read-only shares. Hide these labels before sharing screenshots.
 - Select the flag beside HND CloudDrive to switch between Việt Nam, English, 简体中文, 日本語 and 한국어. Windows saves the choice for your account. System dialogs and Setup use their own languages.
 - Wait for Workspace uploads to finish and close it to free Z:. Install Full and approve WinFsp if required. Choose **Thêm tài khoản → Google Drive** to launch the Google account chooser. The official dev.93 installer includes a dedicated Desktop client. No JSON file is needed. Google review is pending. If Google warns or blocks access, stop and wait for approval. The `drive` scope allows reading, creating, changing and deleting Drive files. Only proceed with a trusted project and installer.
 - Double-click a drive to open it. Right-click or select **⋯** for drive actions. Select the HND icon for privacy and exit, or **Giới thiệu** for author, build and release time. Storage usage is for the Google account and may include other Google services.
 - New accounts prefer Z: and skip occupied drive letters. **+ Thêm tài khoản** adds Y: or another available letter. Recursive on-demand access replaces the Workspace 64-file and 5 MiB limits. Google documents open as links. Provider quotas and local cache space still apply.
-- **Edits and deletions affect your actual Drive.** Test with copies and keep independent backups. Closing the window minimizes it. Close files, wait for uploads, then select **Thoát ứng dụng** before updating. Workspace and Viewer are separate products.
+- **Edits and deletions affect your actual Drive.** Test with copies and keep independent backups. Closing the window keeps the app running in the notification area. Click its icon to reopen it. Close files, wait for uploads, then select **Thoát ứng dụng** before updating. Workspace and Viewer are separate products.
 - **Mục dùng chung…** mounts Shared with me or a Shared drive read-only for this session. **Đồng bộ ngay** makes a separate local copy of regular My Drive files. After the first successful copy, choose **Tự đồng bộ** and Yes to sync this account every five minutes while mounted, or run it manually. Automatic sync is off by default. See [conflicts and deletion safeguards](docs/full.md) and [privacy](https://hduybr.github.io/HNDCloudDrive/privacy.html).
 
 ## [Download Workspace dev.69 for Windows x64](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.69/HNDCloudDrive-Workspace-0.1.0-dev.69-win-x64-Setup.exe)
