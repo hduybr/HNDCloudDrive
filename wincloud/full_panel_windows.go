@@ -16,6 +16,7 @@ import (
 )
 
 const fullClass = "HNDCloudDriveFull"
+const fullActivateMsg = 0x8056 // explicit second launch; never emitted by startup mode
 
 // ReauthorizeGoogle is an explicit user gesture, never a timer or enrollment command.
 const ReauthorizeGoogle = 620
@@ -64,6 +65,8 @@ type fullWindow struct {
 	notify        trayNotify
 	taskbar       uint32
 	fastUntil     time.Time
+	trayRetryAt   time.Time
+	trayRetryHide bool
 
 	shellKey                           string
 	opening                            map[string]time.Time
@@ -91,13 +94,99 @@ var fullProc = syscall.NewCallback(fullWindowProc)
 func (f *fullWindow) ensureTray() bool {
 	return f.notify.Icon != 0 && (trayCallNotify(1, &f.notify) || trayCallNotify(0, &f.notify))
 }
+
+const (
+	fullHide          uintptr = 0 // SW_HIDE
+	fullShow          uintptr = 5 // SW_SHOW
+	fullMinNoActivate uintptr = 7 // SW_SHOWMINNOACTIVE
+	fullRestore       uintptr = 9 // SW_RESTORE
+)
+
+// Login startup and explicit launch use the same account-start action. Only
+// initial visibility changes. If Explorer is not ready, leave a nonactivating
+// taskbar entry and retry notification icon registration.
+func fullStartVisibility(background, trayReady bool) uintptr {
+	if !background {
+		return fullShow
+	}
+	if trayReady {
+		return fullHide
+	}
+	return fullMinNoActivate
+}
+func startFullWindow(background bool, tray func(bool) bool, show func(uintptr), start func(int)) {
+	mode := fullStartVisibility(background, tray(background))
+	// CreateWindow leaves the panel hidden. Avoid a first ShowWindow call on
+	// login with a ready tray, since parent STARTUPINFO can override nCmdShow.
+	if mode != fullHide {
+		show(mode)
+	}
+	start(1)
+}
+func restoreExistingFull(background bool, activate func()) {
+	if !background {
+		activate()
+	}
+}
+func (f *fullWindow) registerTray(wantsHidden bool) bool {
+	if f.ensureTray() {
+		f.trayRetryAt = time.Time{}
+		f.trayRetryHide = false
+		return true
+	}
+	f.trayRetryAt = time.Now().Add(2 * time.Second)
+	f.trayRetryHide = wantsHidden
+	return false
+}
+func (f *fullWindow) retryFullTray(now time.Time) {
+	if f.trayRetryAt.IsZero() || now.Before(f.trayRetryAt) {
+		return
+	}
+	hidden := f.trayRetryHide
+	if f.registerTray(hidden) && hidden {
+		iconic, _, _ := trayUser.NewProc("IsIconic").Call(f.h)
+		if iconic != 0 {
+			trayUser.NewProc("ShowWindow").Call(f.h, fullHide)
+		}
+	}
+}
+
+// The first ShowWindow may honor the shortcut's inherited minimized show
+// state instead of SW_RESTORE. An explicit user action consumes that state
+// and retries once if Windows still reports a hidden or minimized window.
+func revealFull(show func(uintptr), stillHidden func() bool, focus func()) {
+	show(fullRestore)
+	if stillHidden() {
+		show(fullRestore)
+	}
+	focus()
+}
+func revealFullHWND(h uintptr) {
+	revealFull(func(mode uintptr) { trayUser.NewProc("ShowWindow").Call(h, mode) }, func() bool {
+		visible, _, _ := trayUser.NewProc("IsWindowVisible").Call(h)
+		iconic, _, _ := trayUser.NewProc("IsIconic").Call(h)
+		return visible == 0 || iconic != 0
+	}, func() { trayUser.NewProc("SetForegroundWindow").Call(h) })
+}
+func (f *fullWindow) restoreFullPanel() {
+	f.trayRetryHide = false
+	revealFullHWND(f.h)
+}
+func requestExistingFull(h uintptr) {
+	// Transfer foreground permission when Windows permits it. The window's own
+	// thread clears any pending tray fallback before restoring its panel.
+	var pid uint32
+	trayUser.NewProc("GetWindowThreadProcessId").Call(h, uintptr(unsafe.Pointer(&pid)))
+	if pid != 0 {
+		trayUser.NewProc("AllowSetForegroundWindow").Call(uintptr(pid))
+	}
+	if ok, _, _ := trayUser.NewProc("PostMessageW").Call(h, fullActivateMsg, 0, 0); ok == 0 {
+		revealFullHWND(h)
+	}
+}
 func (f *fullWindow) hideToTray() {
 	f.menu = nil
-	if f.ensureTray() {
-		trayUser.NewProc("ShowWindow").Call(f.h, 0)
-	} else {
-		trayUser.NewProc("ShowWindow").Call(f.h, 6)
-	}
+	trayUser.NewProc("ShowWindow").Call(f.h, fullStartVisibility(true, f.registerTray(true)))
 }
 func (f *fullWindow) invalidate() {
 	if f.h == 0 {
@@ -224,6 +313,7 @@ func (f *fullWindow) startFor(id int, target string) {
 }
 
 func (f *fullWindow) tick() {
+	f.retryFullTray(time.Now())
 	f.updateTick()
 	select {
 	case letter := <-f.openResult:
@@ -316,6 +406,9 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		case fullExplorerMsg + 1:
 			f.providerMenu()
 			return 0
+		case fullActivateMsg:
+			f.restoreFullPanel()
+			return 0
 		case 0x0f:
 			f.paint()
 			return 0
@@ -326,16 +419,14 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			return 0
 		case 0x8058:
 			if w == 1 && l == 0x405 && f.updates.available.Version != "" {
-				trayUser.NewProc("ShowWindow").Call(h, 9)
-				trayUser.NewProc("SetForegroundWindow").Call(h)
+				f.restoreFullPanel()
 				if !f.about && f.menu == nil {
 					f.updateMenu()
 				}
 				return 0
 			}
 			if w == 1 && (l == 0x202 || l == 0x205 || l == 0x203) {
-				trayUser.NewProc("ShowWindow").Call(h, 9)
-				trayUser.NewProc("SetForegroundWindow").Call(h)
+				f.restoreFullPanel()
 				if l == 0x205 && !f.busy {
 					f.appMenu()
 					f.invalidate()
@@ -343,8 +434,19 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			}
 			return 0
 		case f.taskbar:
-			if f.taskbar != 0 && !f.ensureTray() {
-				trayUser.NewProc("ShowWindow").Call(h, 5)
+			if f.taskbar != 0 {
+				visible, _, _ := trayUser.NewProc("IsWindowVisible").Call(h)
+				hidden := visible == 0 || f.trayRetryHide
+				if f.registerTray(hidden) {
+					if hidden && visible != 0 {
+						iconic, _, _ := trayUser.NewProc("IsIconic").Call(h)
+						if iconic != 0 {
+							trayUser.NewProc("ShowWindow").Call(h, fullHide)
+						}
+					}
+				} else if visible == 0 {
+					trayUser.NewProc("ShowWindow").Call(h, fullMinNoActivate)
+				}
 			}
 			return 0
 		case 0x112:
@@ -420,7 +522,7 @@ func fullWindowProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 	r, _, _ := trayDef.Call(h, uintptr(msg), w, l)
 	return r
 }
-func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAction) FullView) error {
+func RunFullPanel(title, version, stamp string, integrated, background bool, run func(FullAction) FullView) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	// Register before the mutex defer so Setup sees a clean shutdown.
@@ -440,12 +542,13 @@ func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAc
 	}
 	name := trayUTF(fullClass)
 	if errors.Is(e, windows.ERROR_ALREADY_EXISTS) {
-		h, _, _ := trayUser.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(name)), 0)
-		runtime.KeepAlive(name)
-		if h != 0 {
-			trayUser.NewProc("ShowWindow").Call(h, 9)
-			trayUser.NewProc("SetForegroundWindow").Call(h)
-		}
+		restoreExistingFull(background, func() {
+			h, _, _ := trayUser.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(name)), 0)
+			runtime.KeepAlive(name)
+			if h != 0 {
+				requestExistingFull(h)
+			}
+		})
 		return nil
 	}
 	if e != nil {
@@ -490,12 +593,16 @@ func RunFullPanel(title, version, stamp string, integrated bool, run func(FullAc
 	defer f.updates.close()
 	defer func() { launchError = f.tr("Không mở được bộ cài. Hãy mở lại HND CloudDrive.") }()
 	traySetTip(&f.notify, "HND CloudDrive")
-	f.ensureTray()
 	defer f.syncExplorer(nil)
 	defer func() { fullActive = nil }()
 	trayUser.NewProc("SetTimer").Call(h, 1, 250, 0)
-	trayUser.NewProc("ShowWindow").Call(h, 5)
-	f.start(1)
+	startFullWindow(background, f.registerTray, func(mode uintptr) {
+		if mode == fullShow {
+			f.restoreFullPanel()
+		} else {
+			trayUser.NewProc("ShowWindow").Call(h, mode)
+		}
+	}, f.start)
 	var m trayMsg
 	for {
 		n, _, _ := trayUser.NewProc("GetMessageW").Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)

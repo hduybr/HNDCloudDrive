@@ -8,7 +8,7 @@
 
 **Unsigned preview.** [Build and release notes](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.97) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.97/SHA256SUMS.txt) · [Setup and limits](docs/full.md)
 
-**Unreleased dev.98:** Reconnect a Google account from its own drive card when Google requires sign-in. Ordinary expiry still refreshes silently. The local dev.98 release candidate is unsigned and built in `user-configured` mode: no project OAuth client is bundled for adding new Google accounts. The download above remains the existing dev.97 installer until a new release is published. [Reconnect and release checklist (Vietnamese)](docs/google-oauth-reconnect-release-checklist.vi.md).
+**Unreleased dev.99 (includes dev.98):** On Windows sign-in, the optional startup shortcut starts Full in the notification area instead of opening the main window. Launch from Start or the desktop, or click the tray icon to open it normally. Reconnect a Google account from its own drive card when Google requires sign-in. Ordinary expiry still refreshes silently. The local dev.99 release candidate is unsigned and built in `user-configured` mode: no project OAuth client is bundled for adding new Google accounts. The download above remains the existing dev.97 installer until a new release is published. [Reconnect and release checklist (Vietnamese)](docs/google-oauth-reconnect-release-checklist.vi.md).
 
 [**Windows 11 setup video** · 1:25 · Vietnamese · MP4](https://github.com/hduybr/HNDCloudDrive/raw/refs/heads/main/docs/media/dev93/HND-CloudDrive-Windows11-dev93.mp4) · [Step-by-step guide · EN / VI](docs/windows-11.md) · [Test evidence and limitations](docs/validation.md)
 

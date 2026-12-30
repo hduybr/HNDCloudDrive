@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.99 (unreleased)
+
+- Optional Windows sign-in startup uses a dedicated background launch mode. When the notification icon is ready, the main window stays hidden. If the tray is unavailable, retry without forcing the panel into the foreground.
+- Manual launch and tray interaction continue to open the existing panel. Upgrade retains the application's own optional startup shortcut without changing unrelated shortcuts. dev.99 contains the dev.98 account-bound Google reconnection changes.
+
 ## 0.1.0-dev.98 (unreleased)
 
 - Give each Google Drive account its own **Sign in to Google again…** action when its saved grant no longer works. A temporary network interruption is not a reason to replace the grant.

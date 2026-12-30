@@ -14,7 +14,7 @@ import (
 	"hnd/clouddrive/wincloud"
 )
 
-const Version = "0.1.0-dev.98"
+const Version = "0.1.0-dev.99"
 
 var BuildStamp = "unstamped"
 
@@ -358,6 +358,16 @@ func (c *controller) runAccounts(action wincloud.FullAction, list func() ([]*aut
 
 	return result
 }
+func fullLaunchMode(args []string) (background, valid bool) {
+	if len(args) == 0 {
+		return false, true
+	}
+	if len(args) == 1 && args[0] == "--startup" {
+		return true, true
+	}
+	return false, false
+}
+
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--remove-explorer-menus" {
 		wincloud.RemoveFullExplorerMenus()
@@ -378,11 +388,12 @@ func main() {
 		}
 		return
 	}
-	if len(os.Args) > 1 {
-		if len(os.Args) == 2 && os.Args[1] == "--version" {
-			fmt.Println(Version, BuildStamp)
-			return
-		}
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Println(Version, BuildStamp)
+		return
+	}
+	background, ok := fullLaunchMode(os.Args[1:])
+	if !ok {
 		os.Exit(2)
 	}
 	title := "HND CloudDrive · " + Version
@@ -390,7 +401,7 @@ func main() {
 		title += " · " + t.Format("02/01/2006 15:04:05") + " ICT"
 	}
 	c := controller{mounts: map[string]*mount{}, notes: map[string]string{}, retry: map[string]time.Time{}}
-	if wincloud.RunFullPanel(title, Version, BuildStamp, auth.HasDesktopClient(), c.run) != nil {
+	if wincloud.RunFullPanel(title, Version, BuildStamp, auth.HasDesktopClient(), background, c.run) != nil {
 		os.Exit(1)
 	}
 }

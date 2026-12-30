@@ -121,8 +121,7 @@ func (f *fullWindow) explorerAction(w, l uintptr) uintptr {
 			}
 			f.menu = nil
 			f.invalidate()
-			trayUser.NewProc("ShowWindow").Call(f.h, 9)
-			trayUser.NewProc("SetForegroundWindow").Call(f.h)
+			f.restoreFullPanel()
 			if !f.busy || f.progress == "" && f.pending.Command == 0 {
 				trayUser.NewProc("PostMessageW").Call(f.h, fullExplorerMsg+1, w, 0)
 				return 1

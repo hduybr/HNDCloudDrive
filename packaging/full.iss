@@ -6,6 +6,7 @@ AppVerName=HND CloudDrive Full {#Version} ({#Stamp})
 VersionInfoVersion=0.1.0.{#BuildNo}
 VersionInfoDescription=HND CloudDrive Full {#Version} {#Stamp}
 UsePreviousAppDir=no
+UsePreviousTasks=no
 AllowUNCPath=no
 AppPublisher=Hoang Ngoc Duy
 AppPublisherURL=https://github.com/hduybr/HNDCloudDrive
@@ -45,10 +46,10 @@ Source: "..\docs\full.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\google-oauth-reconnect-release-checklist.vi.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Tasks]
-Name: "startup"; Description: "Open HND CloudDrive Full when I sign in to Windows"; Flags: unchecked
+Name: "startup"; Description: "Start HND CloudDrive Full in the notification area when I sign in to Windows"; Flags: unchecked
 
 [Icons]
-Name: "{userstartup}\HND CloudDrive Full"; Filename: "{app}\HNDCloudDrive-Full.exe"; WorkingDir: "{app}"; Tasks: startup
+Name: "{userstartup}\HND CloudDrive Full"; Filename: "{app}\HNDCloudDrive-Full.exe"; Parameters: "--startup"; WorkingDir: "{app}"; Tasks: startup; Check: CanWriteStartupShortcut; Flags: runminimized
 Name: "{userprograms}\HND CloudDrive Full"; Filename: "{app}\HNDCloudDrive-Full.exe"; WorkingDir: "{app}"
 
 Name: "{userdesktop}\HND CloudDrive Full"; Filename: "{app}\HNDCloudDrive-Full.exe"; WorkingDir: "{app}"
@@ -60,6 +61,51 @@ Filename: "{app}\HNDCloudDrive-Full.exe"; Parameters: "--remove-explorer-menus";
 Filename: "{app}\HNDCloudDrive-Full.exe"; Description: "Open HND CloudDrive Full"; Flags: postinstall nowait skipifsilent
 
 [Code]
+// Startup is an opt-in shortcut, not a Run registry entry. Never create or
+// modify a similarly named shortcut belonging to a different executable.
+function StartupShortcutPath: String;
+begin
+  Result := ExpandConstant('{userstartup}\HND CloudDrive Full.lnk');
+end;
+
+function OwnStartupShortcut: Boolean;
+var
+  Shell, Shortcut: Variant;
+  Target, Args: String;
+begin
+  Result := False;
+  if not FileExists(StartupShortcutPath) then Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Shortcut := Shell.CreateShortcut(StartupShortcutPath);
+    Target := Shortcut.TargetPath;
+    Args := Shortcut.Arguments;
+    Result := (CompareText(Target, ExpandConstant('{localappdata}\Programs\HNDCloudDrive-Full\HNDCloudDrive-Full.exe')) = 0) and
+      ((Args = '') or (Args = '--startup'));
+  except
+    Result := False;
+  end;
+end;
+
+function CanWriteStartupShortcut: Boolean;
+begin
+  Result := not FileExists(StartupShortcutPath) or OwnStartupShortcut;
+end;
+
+procedure InitializeWizard;
+begin
+  // Migrate the actual old shortcut, not a stale saved install preference.
+  // Explicit command-line task selection remains authoritative.
+  if (ExpandConstant('{param:TASKS|}') = '') and (ExpandConstant('{param:MERGETASKS|}') = '') and OwnStartupShortcut then
+    WizardSelectTasks('startup');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and not WizardIsTaskSelected('startup') and OwnStartupShortcut then
+    DeleteFile(StartupShortcutPath);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Status: Integer;
