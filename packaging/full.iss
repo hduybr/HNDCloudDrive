@@ -42,6 +42,7 @@ Source: "..\dist\GO-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\rclone.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\rclone-README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\full.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\google-oauth-reconnect-release-checklist.vi.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Tasks]
 Name: "startup"; Description: "Open HND CloudDrive Full when I sign in to Windows"; Flags: unchecked

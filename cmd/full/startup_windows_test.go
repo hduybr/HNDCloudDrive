@@ -17,7 +17,7 @@ func TestParallelStartup(t *testing.T) {
 	accounts := []*auth.FullAccount{{Letter: "X"}, {Letter: "Y"}, {Letter: "Z"}, {Letter: "W"}, {Letter: "V"}}
 	release := make(chan struct{})
 	timer := time.AfterFunc(2*time.Second, func() { close(release) })
-	c.startAccounts(context.Background(), accounts, func(_ context.Context, a *auth.FullAccount) (*mount, string) {
+	c.startAccounts(context.Background(), accounts, func(_ context.Context, a *auth.FullAccount) (*mount, string, error) {
 		calls.Add(1)
 		n := active.Add(1)
 		defer active.Add(-1)
@@ -30,9 +30,9 @@ func TestParallelStartup(t *testing.T) {
 		}
 		<-release
 		if a.Letter == "Y" {
-			return nil, "failed"
+			return nil, "failed", nil
 		}
-		return &mount{account: a}, a.Letter
+		return &mount{account: a}, a.Letter, nil
 	}, nil)
 	if peak.Load() != 4 || calls.Load() != 4 || c.mounts["Y"] != nil || len(c.retry) != 1 || c.retry["Y"].IsZero() {
 		t.Fatal("bad isolation")
@@ -45,9 +45,9 @@ func TestParallelStartup(t *testing.T) {
 }
 func BenchmarkStartThree(b *testing.B) {
 	accounts := []*auth.FullAccount{{Letter: "X"}, {Letter: "Y"}, {Letter: "Z"}}
-	dial := func(_ context.Context, a *auth.FullAccount) (*mount, string) {
+	dial := func(_ context.Context, a *auth.FullAccount) (*mount, string, error) {
 		time.Sleep(120 * time.Millisecond)
-		return &mount{account: a}, "ok"
+		return &mount{account: a}, "ok", nil
 	}
 	for _, mode := range []string{"serial", "parallel"} {
 		b.Run(mode, func(b *testing.B) {
@@ -57,7 +57,7 @@ func BenchmarkStartThree(b *testing.B) {
 					c.startAccounts(context.Background(), accounts, dial, nil)
 				} else {
 					for _, a := range accounts {
-						c.mounts[a.Letter], c.notes[a.Letter] = dial(context.Background(), a)
+						c.mounts[a.Letter], c.notes[a.Letter], _ = dial(context.Background(), a)
 					}
 				}
 			}

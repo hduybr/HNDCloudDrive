@@ -17,21 +17,30 @@ import (
 
 const fullClass = "HNDCloudDriveFull"
 
+// ReauthorizeGoogle is an explicit user gesture, never a timer or enrollment command.
+const ReauthorizeGoogle = 620
+const RetryGoogleConfig = 621
+
 type FullAction struct {
 	Upgrade bool
 	Update  func(FullView)
 
 	Command      int
 	Letter, Path string
+	AccountKey   string
 }
 type FullQuota struct {
 	Known       bool
 	Used, Limit int64
 }
 type FullDrive struct {
-	QuickKey uintptr
-	Local    bool
-	Dropbox  bool
+	SharedNeedsReopen  bool
+	RecoveryPending    bool
+	GoogleConfigTarget string
+	GoogleTarget       string // exact profile key, only set on a verified reauthorization requirement
+	QuickKey           uintptr
+	Local              bool
+	Dropbox            bool
 
 	Microsoft                             bool
 	MountDone                             <-chan struct{}
@@ -50,10 +59,11 @@ type FullView struct {
 	Exit          bool
 }
 type fullWindow struct {
-	updates   panelUpdates
-	notify    trayNotify
-	taskbar   uint32
-	fastUntil time.Time
+	reauthMenuKey string
+	updates       panelUpdates
+	notify        trayNotify
+	taskbar       uint32
+	fastUntil     time.Time
 
 	shellKey                           string
 	opening                            map[string]time.Time
@@ -95,18 +105,31 @@ func (f *fullWindow) invalidate() {
 	}
 	trayUser.NewProc("InvalidateRect").Call(f.h, 0, 0)
 }
-func (f *fullWindow) start(id int) {
+func (f *fullWindow) start(id int) { f.startFor(id, "") }
+func (f *fullWindow) startFor(id int, target string) {
+	if id == ReauthorizeGoogle || id == RetryGoogleConfig {
+		found := false
+		for _, d := range f.view.Drives {
+			if d.Letter == f.selected && target != "" && ((id == ReauthorizeGoogle && target == d.GoogleTarget) || (id == RetryGoogleConfig && target == d.GoogleConfigTarget)) && !d.Microsoft && !d.Dropbox && !d.Shared {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return
+		}
+	}
 	if id == 604 {
 		f.openSelected()
 		return
 	}
 	if f.busy {
 		if id != 0 && f.progress == "" && f.pending.Command == 0 {
-			f.pending = FullAction{Command: id, Letter: f.selected}
+			f.pending = FullAction{Command: id, Letter: f.selected, AccountKey: target}
 		}
 		return
 	}
-	act := FullAction{Command: id, Letter: f.selected, Upgrade: id == 607 && f.updates.staged != nil}
+	act := FullAction{Command: id, Letter: f.selected, AccountKey: target, Upgrade: id == 607 && f.updates.staged != nil}
 	if id != 0 {
 		f.invalidate()
 	}
@@ -124,7 +147,7 @@ func (f *fullWindow) start(id int) {
 			return
 		}
 	}
-	if id == 603 {
+	if id == ReauthorizeGoogle || id == 603 {
 		f.progress = "Hãy chọn tài khoản và xác nhận quyền trong trình duyệt Google."
 	}
 	if id == 609 {
@@ -276,7 +299,7 @@ func (f *fullWindow) tick() {
 			act := f.pending
 			f.pending = FullAction{}
 			f.selected = act.Letter
-			f.start(act.Command)
+			f.startFor(act.Command, act.AccountKey)
 		}
 	default:
 		if !f.busy && f.view.refreshDue(f.next, time.Now()) {

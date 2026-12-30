@@ -22,12 +22,12 @@ func TestFirstUsableDrive(t *testing.T) {
 	timed := time.AfterFunc(2*time.Second, func() { close(slow) })
 	defer timed.Stop()
 	seen := false
-	c.startBatch(context.Background(), accounts, func(_ context.Context, a *auth.FullAccount) (*mount, string) {
+	c.startBatch(context.Background(), accounts, func(_ context.Context, a *auth.FullAccount) (*mount, string, error) {
 		if a.Letter == "Z" {
 			<-slow
-			return nil, "offline"
+			return nil, "offline", nil
 		}
-		return &mount{account: a, done: make(chan struct{})}, ""
+		return &mount{account: a, done: make(chan struct{})}, "", nil
 	}, func(v wincloud.FullView) {
 		if !timed.Stop() {
 			t.Fatal("waited for slow account")

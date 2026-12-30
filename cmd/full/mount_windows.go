@@ -31,12 +31,14 @@ const engineHash = "a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad
 var errMount = errors.New("drive not ready")
 
 type mount struct {
-	local        *localView
-	probing      <-chan probeResult
-	nextProbe    time.Time
-	failedProbes int
-	quickDue     time.Time
-	initialQuota wincloud.FullQuota
+	local           *localView
+	probeCancel     context.CancelFunc
+	probing         <-chan probeResult
+	nextGoogleCheck time.Time
+	nextProbe       time.Time
+	failedProbes    int
+	quickDue        time.Time
+	initialQuota    wincloud.FullQuota
 
 	iconMu         sync.Mutex
 	removeIcon     func()
@@ -263,6 +265,7 @@ func (m *mount) stop() error {
 	if !m.canStop() {
 		return errMount
 	}
+	m.cancelProbe()
 	_ = m.call("core/quit", nil)
 	select {
 	case <-m.done:
@@ -271,9 +274,9 @@ func (m *mount) stop() error {
 		return errMount
 	}
 }
-func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
+func connect(ctx context.Context, a *auth.FullAccount) (*mount, string, error) {
 	if occupied(a.Letter) {
-		return nil, "Ổ " + a.Letter + ": đang bận. Đóng ứng dụng đang dùng ổ rồi kết nối lại."
+		return nil, "Ổ " + a.Letter + ": đang bận. Đóng ứng dụng đang dùng ổ rồi kết nối lại.", errMount
 	}
 	var info oneDriveInfo
 	var e error
@@ -284,14 +287,18 @@ func connect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
 	}
 	if e != nil {
 		if errors.Is(e, errMSLimited) {
-			return nil, "OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại."
+			return nil, "OneDrive đang chờ Microsoft. Ứng dụng sẽ tự thử lại.", e
+		}
+		if googleProfile(a) && errors.Is(e, auth.ErrFullOAuthClient) {
+			return nil, googleClientSetup, e
 		}
 		if errors.Is(e, auth.ErrReauthorize) {
-			return nil, "Cần đăng nhập lại đúng tài khoản."
+			return nil, "Cần đăng nhập lại đúng tài khoản.", e
 		}
-		return nil, "Chưa xác minh được tài khoản. Kiểm tra kết nối mạng."
+		return nil, "Chưa xác minh được tài khoản. Kiểm tra kết nối mạng.", e
 	}
-	return mountChecked(a, info)
+	m, note := mountChecked(a, info)
+	return m, note, nil
 }
 func mountChecked(a *auth.FullAccount, info oneDriveInfo) (*mount, string) {
 	if occupied(a.Letter) {

@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 )
 
@@ -52,6 +51,9 @@ func fullDir() (string, error) {
 	return dir, nil
 }
 func (a *FullAccount) persist(replace bool) error {
+	return a.persistContext(context.Background(), replace)
+}
+func (a *FullAccount) persistContext(ctx context.Context, replace bool) error {
 	if !validAccountID(a.ID) || len(a.Letter) != 1 || a.Letter[0] < 'E' || a.Letter[0] > 'Z' || a.Token == nil || !validWorkspaceBearer(a.Token.RefreshToken) {
 		return ErrFullAccount
 	}
@@ -64,7 +66,7 @@ func (a *FullAccount) persist(replace bool) error {
 		return ErrFullAccount
 	}
 	defer clear(raw)
-	return writeWorkspaceSecret(filepath.Join(d, a.Letter+".dpapi"), raw, replace)
+	return writeWorkspaceSecretContext(ctx, filepath.Join(d, a.Letter+".dpapi"), raw, replace)
 }
 func FullAccounts() ([]*FullAccount, error) {
 	d, e := fullDir()
@@ -101,12 +103,18 @@ func FullAccounts() ([]*FullAccount, error) {
 	return loadDropboxAccounts(d, all)
 }
 func fullIdentity(ctx context.Context, t *oauth2.Token) (string, string, error) {
+	return fullIdentityHTTP(ctx, t, workspaceAuthHTTP(nil))
+}
+func fullIdentityHTTP(ctx context.Context, t *oauth2.Token, cl *http.Client) (string, string, error) {
+	if !validFullGoogleAccess(t) {
+		return "", "", ErrFullAccount
+	}
 	req, e := http.NewRequestWithContext(ctx, "GET", "https://www.googleapis.com/drive/v3/about?fields=user%28permissionId%2CemailAddress%29", nil)
 	if e != nil {
 		return "", "", ErrFullAccount
 	}
 	t.SetAuthHeader(req)
-	res, e := workspaceAuthHTTP(nil).Do(req)
+	res, e := cl.Do(req)
 	if e != nil {
 		return "", "", ErrFullAccount
 	}
@@ -117,53 +125,23 @@ func fullIdentity(ctx context.Context, t *oauth2.Token) (string, string, error) 
 	if res.StatusCode == http.StatusUnauthorized {
 		return "", "", ErrReauthorize
 	}
+	if res.StatusCode == http.StatusForbidden && fullScopeDenied(res) {
+		return "", "", ErrFullScopeLost
+	}
 	if res.StatusCode != 200 || readWorkspaceAuthReply(res.Body, &x) != nil || !validAccountID(x.User.PermissionID) {
 		return "", "", ErrFullAccount
 	}
 	return x.User.PermissionID, x.User.EmailAddress, nil
 }
 func (a *FullAccount) Refresh(ctx context.Context) error {
-	cfg, e := a.Config()
-	if e != nil {
-		return ErrFullAccount
-	}
-	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
-	defer cancel()
-	return a.refreshIdentity(ctx, cfg, a.Token, true)
-}
-
-func (a *FullAccount) refreshIdentity(ctx context.Context, cfg oauth2.Config, from *oauth2.Token, retry bool) error {
-	t, e := cfg.TokenSource(context.WithValue(ctx, oauth2.HTTPClient, workspaceAuthHTTP(nil)), from).Token()
-	if e != nil {
-		return classify(e)
-	}
-	if s, ok := t.Extra("scope").(string); ok && !hasScope(s, DriveScope) {
-		return ErrReauthorize
-	}
-	who, email, e := fullIdentity(ctx, t)
-	if errors.Is(e, ErrReauthorize) && retry && t.AccessToken == from.AccessToken {
-		// An access token can become invalid before its advertised expiry.
-		expired := *t
-		expired.AccessToken = ""
-		return a.refreshIdentity(ctx, cfg, &expired, false)
-	}
-	if errors.Is(e, ErrReauthorize) {
-		return e
-	}
-	if e != nil || who != a.ID {
-		return ErrFullAccount
-	}
-	if a.Token.Expiry.Equal(t.Expiry) && a.Token.AccessToken == t.AccessToken && a.Token.RefreshToken == t.RefreshToken && a.Email == email {
-		return nil
-	}
-	a.Token = t
-	a.Email = email
-	return a.persist(true)
+	return a.refreshGoogle(ctx, workspaceAuthHTTP(nil), fullIdentity)
 }
 
 // AuthorizeFull runs only after an explicit sign-in or add-account command.
 // A new account cannot take the letter or dirty cache of another identity.
 func AuthorizeFull(ctx context.Context, path string, open func(string) error) (*FullAccount, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
 	accounts, e := FullAccounts()
 	if e != nil {
 		return nil, e
@@ -189,7 +167,7 @@ func AuthorizeFull(ctx context.Context, path string, open func(string) error) (*
 	var added *FullAccount
 	e = AuthorizeNextAccountToken(context.WithValue(ctx, oauth2.HTTPClient, workspaceAuthHTTP(nil)), cfg, open, func(t *oauth2.Token) error {
 		scope, _ := t.Extra("scope").(string)
-		if !hasScope(scope, DriveScope) || !strings.EqualFold(t.TokenType, "Bearer") || !validWorkspaceBearer(t.RefreshToken) || !t.Valid() {
+		if !hasScope(scope, DriveScope) || !validFullGoogleAccess(t) || !validWorkspaceBearer(t.RefreshToken) {
 			return ErrFullAccount
 		}
 		who, email, e := fullIdentity(ctx, t)
@@ -197,25 +175,11 @@ func AuthorizeFull(ctx context.Context, path string, open func(string) error) (*
 			return e
 		}
 		a := &FullAccount{Client: client, Token: t, ID: who, Email: email}
-		used := map[string]bool{}
-		for _, old := range accounts {
-			if old.ID == who {
-				a.Letter = old.Letter
-				added = a
-				return a.persist(true)
-			}
-			used[old.Letter] = true
-		}
-		mask, e := windows.GetLogicalDrives()
-		if e != nil {
+		if e = saveFullEnrollment(ctx, accounts, a); e != nil {
 			return e
 		}
-		a.Letter = freeFullLetter(used, mask)
-		if a.Letter == "" {
-			return ErrFullAccount
-		}
 		added = a
-		return a.persist(false)
+		return nil
 	})
 	if e != nil {
 		return nil, e

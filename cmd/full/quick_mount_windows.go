@@ -265,11 +265,11 @@ func (q quickPaths) bufferedEdits() bool {
 	}) != nil
 }
 
-func initialConnect(ctx context.Context, a *auth.FullAccount) (*mount, string) {
+func initialConnect(ctx context.Context, a *auth.FullAccount) (*mount, string, error) {
 	q, e := quickRoot(a)
 	if (e == nil && q.bufferedEdits()) || (networkDown() && !providerReachable(a)) {
 		if m, e := startLocal(a); e == nil {
-			return m, localLabel(m)
+			return m, localLabel(m), nil
 		}
 	}
 	return connect(ctx, a)
@@ -306,24 +306,37 @@ func quietCache(base string) bool {
 }
 
 type probeResult struct {
-	down, verified, revoked bool
-	account                 *auth.FullAccount
+	down, verified, revoked, clientRejected bool
+	epoch                                   uint64
+	basis                                   *auth.FullAccount
+	account                                 *auth.FullAccount
 }
 
-func (m *mount) probe(a *auth.FullAccount, down bool) {
+func (m *mount) cancelProbe() {
+	if m.probeCancel != nil {
+		m.probeCancel()
+		m.probeCancel = nil
+	}
+	m.probing = nil
+}
+func (m *mount) probe(a *auth.FullAccount, down bool, epoch uint64) {
 	ch := make(chan probeResult, 1)
 	m.probing = ch
 	local := m.local != nil
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	m.probeCancel = cancel
+	ownerKey := m.account.Key()
 	go func(copy auth.FullAccount) {
-		r := probeResult{account: &copy}
+		defer cancel()
+		basis := copy
+		r := probeResult{account: &copy, basis: &basis, epoch: epoch}
 		if !providerReachable(&copy) {
 			r.down = down && networkDown()
-		} else if local {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-			defer cancel()
+		} else if local || (!down && googleProfile(&copy)) {
 			e := refreshAccount(ctx, &copy)
-			r.verified = e == nil && copy.Key() == m.account.Key()
+			r.verified = e == nil && copy.Key() == ownerKey
 			r.revoked = errors.Is(e, auth.ErrReauthorize)
+			r.clientRejected = errors.Is(e, auth.ErrFullOAuthClient)
 		}
 		ch <- r
 	}(*a)
@@ -334,6 +347,9 @@ func (c *controller) networkTick(a *auth.FullAccount, m *mount) *mount {
 		return m
 	}
 	now := time.Now()
+	if c.googlePaused(a) || (c.awaitingRebind(a) && m.local == nil) {
+		return m
+	}
 	if m.probing == nil {
 		if now.Before(m.nextProbe) {
 			return m
@@ -341,16 +357,20 @@ func (c *controller) networkTick(a *auth.FullAccount, m *mount) *mount {
 		down := networkDown()
 		if !down && m.local == nil {
 			m.failedProbes = 0
-			return m
+			// rclone receives a token snapshot. Renew the saved Google grant separately.
+			if !googleProfile(a) || now.Before(m.nextGoogleCheck) {
+				return m
+			}
+			m.nextGoogleCheck = now.Add(10 * time.Minute)
 		}
 		m.nextProbe = now.Add(12 * time.Second)
-		m.probe(a, down)
+		m.probe(a, down, c.googleEpoch[a.Letter])
 		return m
 	}
 	var r probeResult
 	select {
 	case r = <-m.probing:
-		m.probing = nil
+		m.cancelProbe()
 	default:
 		return m
 	}
@@ -359,6 +379,22 @@ func (c *controller) networkTick(a *auth.FullAccount, m *mount) *mount {
 
 func (c *controller) applyProbe(a *auth.FullAccount, m *mount, r probeResult, down bool, local func(*auth.FullAccount) (*mount, error), online func(*auth.FullAccount) (*mount, string)) *mount {
 	if r.account == nil || r.account.Key() != a.Key() || r.account.Letter != a.Letter || m.account.Key() != a.Key() || len(c.jobs) != 0 {
+		return m
+	}
+	if googleProfile(a) && (c.mounts[a.Letter] != m || r.epoch != c.googleEpoch[a.Letter] || r.basis != nil && !sameRejectionGrant(a, r.basis) && !(r.verified && sameRejectionGrant(a, r.account))) {
+		return m
+	}
+	if (r.revoked || r.clientRejected) && googleProfile(a) {
+		// A dead or disconnected mount can report an old grant after sign-in.
+		if !sameRejectionGrant(a, r.account) {
+			return m
+		}
+		if r.clientRejected {
+			c.noteGoogleFailure(a, auth.ErrFullOAuthClient)
+			return m
+		}
+		// Keep an existing mount and all outstanding edits intact, including offline data.
+		c.noteGoogleFailure(a, auth.ErrReauthorize)
 		return m
 	}
 	if m.local == nil {
@@ -410,6 +446,9 @@ func (c *controller) applyProbe(a *auth.FullAccount, m *mount, r probeResult, do
 		c.retry[a.Letter] = time.Now().Add(15 * time.Second)
 	} else {
 		c.mounts[a.Letter] = next
+		if next.local == nil {
+			delete(c.googleRebind, a.Letter)
+		}
 		delete(c.retry, a.Letter)
 	}
 	return next

@@ -8,6 +8,8 @@
 
 **Thử nghiệm, chưa ký số.** [Ghi chú và giờ build](https://github.com/hduybr/HNDCloudDrive/releases/tag/v0.1.0-dev.97) · [SHA-256](https://github.com/hduybr/HNDCloudDrive/releases/download/v0.1.0-dev.97/SHA256SUMS.txt) · [Hướng dẫn](docs/full.md)
 
+**dev.98 chưa phát hành:** Khi Google yêu cầu xác thực lại, nhấp phải đúng ổ Google và chọn **Đăng nhập lại Google…**. Phiên hết hạn thông thường vẫn được tự làm mới. Bản ứng viên dev.98 dựng cục bộ chưa ký số, ở chế độ `user-configured`: không nhúng OAuth client của dự án để thêm tài khoản Google mới. Liên kết tải phía trên vẫn là bộ cài dev.97 hiện có. [Danh sách kiểm tra OAuth và phát hành](docs/google-oauth-reconnect-release-checklist.vi.md).
+
 [**Video cài trên Windows 11** · 1 phút 25 giây · MP4](https://github.com/hduybr/HNDCloudDrive/raw/refs/heads/main/docs/media/dev93/HND-CloudDrive-Windows11-dev93.mp4) · [Hướng dẫn từng bước](docs/windows-11.md) · [Đóng góp](CONTRIBUTING.md) · [Báo lỗi bảo mật](SECURITY.md)
 
 <img src="docs/media/dev93/google.png" width="48%" alt="Hai tài khoản Google Drive trên Windows"> <img src="docs/media/dev93/others.png" width="48%" alt="OneDrive và Dropbox cùng kết nối">

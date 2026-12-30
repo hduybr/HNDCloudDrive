@@ -546,6 +546,12 @@ func readWorkspaceSecret(path string) ([]byte, error) {
 }
 
 func writeWorkspaceSecret(path string, raw []byte, replace bool) error {
+	return writeWorkspaceSecretContext(context.Background(), path, raw, replace)
+}
+func writeWorkspaceSecretContext(ctx context.Context, path string, raw []byte, replace bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	b, err := protect(raw, true)
 	if err != nil {
 		return errWorkspaceCredential
@@ -573,6 +579,10 @@ func writeWorkspaceSecret(path string, raw []byte, replace bool) error {
 	flags := uint32(windows.MOVEFILE_WRITE_THROUGH)
 	if replace {
 		flags |= windows.MOVEFILE_REPLACE_EXISTING
+	}
+	// The rename is the commit point. Do not commit an already canceled operation.
+	if err = ctx.Err(); err != nil {
+		return err
 	}
 	if err = windows.MoveFileEx(from, dest, flags); err != nil {
 		return errWorkspaceCredential

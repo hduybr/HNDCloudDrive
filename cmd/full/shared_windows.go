@@ -133,14 +133,29 @@ func (c *controller) chooseShare(ctx context.Context, a *auth.FullAccount, cmd i
 			v.Status = "Không khởi động được ổ dùng chung."
 			return
 		}
-		c.shares[l] = shareView{a.ID, l, root}
-		c.mounts[l] = m
+		c.attachShared(shareView{a.ID, l, root}, m)
 		v.Status = fmt.Sprintf("Đang gắn %s: chỉ đọc cho tài khoản %s:", l, a.Letter)
 		return
 	}
 	v.Status = "Không còn ký tự ổ trống."
 }
 
+// A share is registered only after successful auth and mount launch.
+func (c *controller) attachShared(s shareView, m *mount) {
+	delete(c.googleShareStale, s.letter)
+	c.shares[s.letter] = s
+	c.mounts[s.letter] = m
+}
+
+// Both a dead child and an intentional safe disconnect release its identity.
+func (c *controller) forgetShared(letter string) {
+	if m := c.mounts[letter]; m != nil {
+		m.cancelProbe()
+	}
+	delete(c.mounts, letter)
+	delete(c.shares, letter)
+	delete(c.googleShareStale, letter)
+}
 func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView) {
 	for _, ch := range "ZYXWVUTSRQPONMLKJIHGFE" {
 		l := string(ch)
@@ -150,8 +165,7 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 		}
 		m := c.mounts[l]
 		if m == nil || !m.alive() {
-			delete(c.mounts, l)
-			delete(c.shares, l)
+			c.forgetShared(l)
 			v.Status = "Ổ dùng chung đã dừng."
 			continue
 		}
@@ -159,6 +173,10 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 		if _, e := m.stats(); e == nil && occupied(l) {
 			m.decorate()
 			label = "Chỉ đọc"
+		}
+		stale := c.googleShareStale[l] == s.owner && s.owner != ""
+		if stale {
+			label = "Đóng tệp, ngắt ổ dùng chung rồi mở lại từ ổ Google chính sau khi kết nối lại."
 		}
 		if action.Letter == l {
 			switch action.Command {
@@ -168,8 +186,7 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 				}
 			case 606:
 				if m.stop() == nil {
-					delete(c.mounts, l)
-					delete(c.shares, l)
+					c.forgetShared(l)
 					continue
 				}
 				v.Status = "Ổ đang bận."
@@ -177,6 +194,6 @@ func (c *controller) showShares(action wincloud.FullAction, v *wincloud.FullView
 				v.Status = "Hãy chọn ổ My Drive của tài khoản."
 			}
 		}
-		v.Drives = append(v.Drives, wincloud.FullDrive{MountDone: m.done, Letter: l, Title: s.root.Name, Email: m.account.Email, Status: label, Ready: label == "Chỉ đọc", Mounted: true, Shared: true})
+		v.Drives = append(v.Drives, wincloud.FullDrive{MountDone: m.done, Letter: l, Title: s.root.Name, Email: m.account.Email, Status: label, SharedNeedsReopen: stale, Ready: label == "Chỉ đọc", Mounted: true, Shared: true})
 	}
 }

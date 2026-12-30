@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.98 (unreleased)
+
+- Give each Google Drive account its own **Sign in to Google again…** action when its saved grant no longer works. A temporary network interruption is not a reason to replace the grant.
+- Check the Google Drive permission ID before saving a replacement grant. Cancelling or choosing a different account leaves the original drive mapping and cached data in place. This change does not add access scopes or change the OneDrive and Dropbox sign-in flows.
+- For build provenance, use the generated `BUILD.txt` to distinguish `user-configured` source builds from an `integrated-desktop` release. See [Google OAuth reconnect and release checklist](docs/google-oauth-reconnect-release-checklist.vi.md).
+
 ## 0.1.0-dev.80 - 2026-12-20
 
 - Add a Google account from the Explorer context menu of a connected HND drive. Copy an existing Google Drive link or open the selected My Drive item in a browser to manage sharing. No permissions are changed by the app.

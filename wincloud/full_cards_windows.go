@@ -47,22 +47,28 @@ func (d FullDrive) name() string {
 func (d FullDrive) heading() string { return d.name() + " (" + d.Letter + ":)" }
 func driveActions(d FullDrive) []panelItem {
 	var rows []panelItem
-	if d.Mounted {
+	if d.Mounted && !d.SharedNeedsReopen {
 		rows = append(rows, panelItem{"Mở ổ đĩa", "\ue8da", 604})
 	}
 	if !d.Shared {
-		if !d.Mounted {
+		if d.GoogleTarget != "" && !d.Microsoft && !d.Dropbox {
+			rows = append(rows, panelItem{"Đăng nhập lại Google…", "\ue72e", ReauthorizeGoogle})
+		} else if d.GoogleConfigTarget != "" && !d.Microsoft && !d.Dropbox {
+			rows = append(rows, panelItem{"Kiểm tra lại cấu hình Google", "\ue72c", RetryGoogleConfig})
+		} else if d.RecoveryPending {
+			rows = append(rows, panelItem{"Hướng dẫn khôi phục ổ…", "\ue946", statusID})
+		} else if !d.Mounted {
 			rows = append(rows, panelItem{"Kết nối lại", "\ue72c", 605})
 		}
 		rows = append(rows, panelItem{"Mở bản trên máy", "\ue7f8", 619})
-		if !d.Local && !d.Microsoft && !d.Dropbox {
+		if d.GoogleTarget == "" && d.GoogleConfigTarget == "" && !d.RecoveryPending && !d.Local && !d.Microsoft && !d.Dropbox {
 			rows = append(rows, panelItem{"Mục dùng chung…", "\ue716", 609})
 		}
 		rows = append(rows, panelItem{"Mở thư mục ngoại tuyến", "\ue7f8", 611})
-		if d.Mounted && !d.Local {
+		if d.Mounted && !d.Local && d.GoogleTarget == "" && d.GoogleConfigTarget == "" && !d.RecoveryPending {
 			rows = append(rows, panelItem{"Đồng bộ ngay", "\ue895", 610})
 		}
-		if !d.Local {
+		if !d.Local && d.GoogleTarget == "" && d.GoogleConfigTarget == "" && !d.RecoveryPending {
 			rows = append(rows, panelItem{"Tự đồng bộ", "\ue823", 614})
 		}
 	}
@@ -72,6 +78,10 @@ func driveActions(d FullDrive) []panelItem {
 	return rows
 }
 func (f *fullWindow) showOptions(d FullDrive) {
+	f.reauthMenuKey = d.GoogleTarget
+	if d.GoogleConfigTarget != "" {
+		f.reauthMenuKey = d.GoogleConfigTarget
+	}
 	f.selected = d.Letter
 	f.menu = &panelMenu{d.Letter, d.heading(), 264, 42, driveActions(d)}
 	if f.page*2 < len(f.view.Drives) && f.view.Drives[f.page*2].Letter != d.Letter {
@@ -177,8 +187,16 @@ func (f *fullWindow) hit(x, y int) int {
 }
 func (f *fullWindow) open(d FullDrive) {
 	f.selected = d.Letter
+	if d.SharedNeedsReopen {
+		f.detail()
+		return
+	}
 	if d.Mounted {
 		f.requestOpen(d)
+	} else if d.GoogleTarget != "" && !d.Shared {
+		f.startFor(ReauthorizeGoogle, d.GoogleTarget)
+	} else if d.GoogleConfigTarget != "" && !d.Shared {
+		f.startFor(RetryGoogleConfig, d.GoogleConfigTarget)
 	} else if !d.Shared {
 		f.start(605)
 	}
@@ -204,6 +222,9 @@ func (f *fullWindow) detail() {
 	for _, d := range f.view.Drives {
 		if d.Letter == f.selected || f.selected == "" {
 			text += "\r\n\r\n" + d.heading() + "\r\n" + d.Email + "\r\n" + f.localStatus(d.Status)
+			if d.RecoveryPending {
+				text += "\r\n" + f.tr("Đóng tệp đang mở và sao lưu riêng các chỉnh sửa còn chờ. Mở bản trên máy để kiểm tra tệp đã lưu; thư mục này có thể không chứa hết tệp chờ tải. Không xóa bộ đệm hoặc ép tắt tiến trình. Nếu hàng đợi vẫn kẹt, hãy yêu cầu hỗ trợ khôi phục.")
+			}
 			if d.Offline != "" {
 				text += "\r\n" + f.localStatus(d.Offline)
 			}
@@ -277,6 +298,8 @@ func (f *fullWindow) activate(id int) {
 		f.providerMenu()
 	case 617:
 		f.start(603)
+	case ReauthorizeGoogle, RetryGoogleConfig:
+		f.startFor(id, f.reauthMenuKey)
 	case 619, 618, 616, 604, 605, 606, 607, 609, 610, 611, 612, 614:
 		f.start(id)
 	}

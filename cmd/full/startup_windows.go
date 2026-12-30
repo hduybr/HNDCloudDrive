@@ -24,7 +24,7 @@ func driveIdentity(a *auth.FullAccount) wincloud.FullDrive {
 
 type startupUpdate func(wincloud.FullView)
 
-func (c *controller) startAccounts(ctx context.Context, accounts []*auth.FullAccount, dial func(context.Context, *auth.FullAccount) (*mount, string), update startupUpdate) {
+func (c *controller) startAccounts(ctx context.Context, accounts []*auth.FullAccount, dial func(context.Context, *auth.FullAccount) (*mount, string, error), update startupUpdate) {
 	c.startBatch(ctx, accounts, dial, update, func(l string, m *mount) bool {
 		if !occupied(l) {
 			return false
@@ -36,17 +36,18 @@ func (c *controller) startAccounts(ctx context.Context, accounts []*auth.FullAcc
 
 // Workers own their individual account until they send its result.
 // The controller is the only writer of maps and published card snapshots.
-func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccount, dial func(context.Context, *auth.FullAccount) (*mount, string), update startupUpdate, probe func(string, *mount) bool) {
+func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccount, dial func(context.Context, *auth.FullAccount) (*mount, string, error), update startupUpdate, probe func(string, *mount) bool) {
 	type outcome struct {
 		i    int
 		m    *mount
 		note string
+		err  error
 	}
 	jobs := make(chan int, len(accounts))
 	cards := make([]wincloud.FullDrive, len(accounts))
 	for i, a := range accounts {
 		cards[i] = driveIdentity(a)
-		if c.mounts[a.Letter] == nil {
+		if c.mounts[a.Letter] == nil && !c.googlePaused(a) {
 			jobs <- i
 		}
 	}
@@ -59,8 +60,8 @@ func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccoun
 	for range min(n, 4) {
 		go func() {
 			for i := range jobs {
-				m, note := dial(ctx, accounts[i])
-				results <- outcome{i, m, note}
+				m, note, err := dial(ctx, accounts[i])
+				results <- outcome{i, m, note, err}
 			}
 		}()
 	}
@@ -73,7 +74,11 @@ func (c *controller) startBatch(ctx context.Context, accounts []*auth.FullAccoun
 			c.notes[l] = r.note
 			cards[r.i] = driveIdentity(a)
 			if r.m == nil {
-				c.retry[l] = time.Now().Add(time.Minute)
+				if !c.noteGoogleFailure(a, r.err) {
+					c.retry[l] = time.Now().Add(time.Minute)
+				} else {
+					c.decorateGoogle(a, &cards[r.i])
+				}
 				cards[r.i].Status = r.note
 				continue
 			}
