@@ -1,5 +1,7 @@
 # HND CloudDrive
 
+[Code signing policy](docs/code-signing.md) · Unsigned preview / Bản thử nghiệm chưa ký số
+
 [Tiếng Việt](README.vi.md) · [Design](docs/design.md) · [Test results](docs/validation.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 **Google Drive · Microsoft OneDrive · Dropbox** — Choose **Add account**, select a provider and review the permissions in your browser. OneDrive and Dropbox use rclone. Edits and deletions affect real cloud files. Full offline sync is opt-in and requires sufficient local space. For Dropbox, Copy cloud link uses an existing shared link only. Open Dropbox on the web to create a link and review access.

@@ -1,0 +1,29 @@
+name: Full Windows signing preflight
+on:
+  workflow_dispatch:
+  push:
+    branches: [signing/dev99-oss]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Test and package unsigned Full from public source
+        shell: powershell
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup installation failed' }
+          }
+          ./packaging/build-full.ps1 -Compiler $compiler
+          if ((Get-FileHash (Get-Item dist/*-Setup.exe).FullName).Hash -ne (Get-Content dist/SHA256SUMS.txt).Split(' ')[0]) { throw 'Digest mismatch' }

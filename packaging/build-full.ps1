@@ -111,7 +111,7 @@ try {
     if($LASTEXITCODE){throw 'Inno Setup failed'}
     foreach ($exe in @($out,"dist\$name")) {
         $meta=(Get-Item $exe).VersionInfo
-        if ($meta.ProductName -cne 'HND CloudDrive Full' -or $meta.ProductVersion -cne $version) {throw "Unexpected product metadata: $exe"}
+        if ($meta.ProductName.TrimEnd([char]32) -cne 'HND CloudDrive Full' -or $meta.ProductVersion.TrimEnd([char]32) -cne $version) {throw "Unexpected product metadata: $exe"}
     }
     Invoke-HndSignature "dist\$name"
     $sha=(Get-FileHash "dist\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
