@@ -106,7 +106,7 @@ try {
         if($temp){ Remove-Item -LiteralPath $temp.FullName -Recurse -Force }
     }
     Invoke-HndSignature $out
-    Copy-Item -LiteralPath (Join-Path (go env GOROOT) 'LICENSE') -Destination dist\GO-LICENSE.txt
+    Copy-Item -LiteralPath (Join-Path (go env GOROOT) 'LICENSE') -Destination dist\GO-LICENSE.txt -Force
     & $Compiler /Q "/DVersion=$version" "/DBuildNo=$build" "/DStamp=$stamp" packaging\full.iss
     if($LASTEXITCODE){throw 'Inno Setup failed'}
     foreach ($exe in @($out,"dist\$name")) {
