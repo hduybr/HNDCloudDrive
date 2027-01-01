@@ -91,7 +91,7 @@ try {
         $resource=Join-Path $PWD 'cmd\full\brand_windows_amd64.syso'
         if(Test-Path $resource){throw 'Icon resource already exists'}
         try {
-            go run github.com/akavel/rsrc@v0.10.2 -arch amd64 -ico wincloud/assets/HNDCloudDrive.ico -o $resource
+            & ./packaging/full-version.ps1 -Version $version -Output $resource
             if($LASTEXITCODE){throw 'Icon resource failed'}
             go build @options -buildvcs=true -trimpath "-ldflags=-H=windowsgui -X main.BuildStamp=$stamp" -o $out ./cmd/full
             if($LASTEXITCODE){throw 'Build failed'}
@@ -109,6 +109,10 @@ try {
     Copy-Item -LiteralPath (Join-Path (go env GOROOT) 'LICENSE') -Destination dist\GO-LICENSE.txt
     & $Compiler /Q "/DVersion=$version" "/DBuildNo=$build" "/DStamp=$stamp" packaging\full.iss
     if($LASTEXITCODE){throw 'Inno Setup failed'}
+    foreach ($exe in @($out,"dist\$name")) {
+        $meta=(Get-Item $exe).VersionInfo
+        if ($meta.ProductName -cne 'HND CloudDrive Full' -or $meta.ProductVersion -cne $version) {throw "Unexpected product metadata: $exe"}
+    }
     Invoke-HndSignature "dist\$name"
     $sha=(Get-FileHash "dist\$name" -Algorithm SHA256).Hash.ToLowerInvariant()
     "$sha  $name" | Set-Content -Encoding ascii dist\SHA256SUMS.txt
